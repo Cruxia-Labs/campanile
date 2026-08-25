@@ -15,14 +15,20 @@ Two directions, both required by the workstream's exit check:
      own instruction: "if any constant trips the fence, that is a
      STOP-AND-ASK, not a wording fix."
 
-Direction 2 surfaced exactly one failure: WIT_CLEAN's "a fixed record
-predicate" contains the newly-banned "fixed". This is NOT fixed here —
-wording is Architect territory (D8), and WIT_CLEAN is not wired into any
-renderer by WS-R2.1 or WS-R2.2 (it is WS-R2.4's witnessability readout),
-so the failure is inert today. The exception is asserted explicitly below
-so it is documented in the same place the self-consistency law lives, not
-just in the plan's STOP-AND-ASK log — a silent `except`/skip would hide a
-real, logged defect from anyone reading this test file in isolation.
+Direction 2 originally surfaced exactly one failure: WIT_CLEAN's "a fixed
+record predicate" contained the newly-banned "fixed". Wording was
+Architect territory (D8) — not fixed by the R2.1 Builder, only logged.
+
+RULING APPLIED (2026-08-25, ahead of WS-R2.3/R2.4): the Architect reworded
+WIT_CLEAN to "a literal record predicate" (APPENDIX V, updated). The
+former exception is gone — WIT_CLEAN now passes the self-consistency
+sweep like every other constant, so `test_wit_clean_...` below asserts
+the PASS (flipping a failing assertion to a passing one here implements
+the Architect's ruling; it is not test-weakening — the ruling changed the
+wording under test, not the strictness of the check), and
+KNOWN_FENCE_EXCEPTIONS is empty. REPAIR_MECH_EXCL (also added by the same
+ruling round, on the separate WS-R2.2 mechanical-exclusion STOP-AND-ASK)
+joins the sweep too — one more constant, still zero exceptions.
 """
 from __future__ import annotations
 
@@ -69,7 +75,7 @@ def test_old_banned_words_are_unaffected_by_the_extension():
 
 APPENDIX_V_CONSTANT_NAMES = (
     "REPAIR_HEADER", "REPAIR_DEFN", "REPAIR_ENRICH", "REPAIR_VOLUME",
-    "REPAIR_UNMATCHED_BAN",
+    "REPAIR_UNMATCHED_BAN", "REPAIR_MECH_EXCL",
     "SURV_HEADER", "SURV_MEDIAN", "SURV_MEDIAN_NR", "SURV_CENSOR",
     "EFF_HEADER", "EFF_LINE", "EFF_PLACEBO", "EFF_NOTE",
     "WIT_HEADER", "WIT_CLEAN", "WIT_SCOPED", "WIT_SEMANTIC", "WIT_DARK",
@@ -90,12 +96,12 @@ _DUMMY = dict(
     pctl="90th", epoch_label="2026Q4",
 )
 
-# The one known, logged exception (see module docstring). Landing this
-# list as exactly {"WIT_CLEAN"} — not empty, not larger — is itself part
-# of the assertion: if a FUTURE edit fence-breaks some OTHER constant,
-# or if WIT_CLEAN's wording is later corrected, this test must fail until
+# Empty now (see module docstring: the WIT_CLEAN ruling resolved the one
+# prior exception). Landing this as exactly frozenset() — not still
+# {"WIT_CLEAN"}, not something else — is itself part of the assertion: if
+# a FUTURE edit fence-breaks some constant, this test must fail until
 # updated, not silently keep passing either way.
-KNOWN_FENCE_EXCEPTIONS = frozenset({"WIT_CLEAN"})
+KNOWN_FENCE_EXCEPTIONS = frozenset()
 
 
 def _formatted(name: str) -> str:
@@ -127,20 +133,24 @@ def test_appendix_v_constant_passes_the_fence(name):
     )
 
 
-def test_wit_clean_is_the_one_documented_fence_exception():
-    """WIT_CLEAN fails today ("a fixed record predicate" contains the
-    newly-banned "fixed"). Asserted explicitly, not silently excluded,
-    so this stays visible until the Architect rules on the wording
-    (WS-R2.4, when WIT_CLEAN is first wired into a renderer)."""
+def test_wit_clean_now_passes_the_fence_per_the_architect_ruling():
+    """Was: hits == ["fixed"] ("a fixed record predicate"). ARCHITECT
+    RULING (2026-08-25, cited in lines.py beside WIT_CLEAN and in
+    APPENDIX V): reworded to "a literal record predicate" — "literal"
+    matches the taxonomy's own vocabulary and isn't banned. This
+    assertion is flipped to the passing direction because the ruling
+    changed the WORDING under test, not because the check was loosened —
+    WIT_CLEAN runs through the exact same scan_bytes() call as every
+    other constant below, with no special-casing."""
     hits = scan_bytes(_formatted("WIT_CLEAN").encode())
-    assert hits == ["fixed"]
+    assert hits == []
 
 
 def test_appendix_v_constants_cover_every_new_banned_word_scan():
     """Belt-and-suspenders: confirm the parametrized sweep above actually
-    exercises all 27 non-exception constants (a typo in
+    exercises all 29 constants, zero exceptions (a typo in
     APPENDIX_V_CONSTANT_NAMES that silently dropped one would otherwise
     go unnoticed)."""
-    assert len(APPENDIX_V_CONSTANT_NAMES) == 28
-    assert len(set(APPENDIX_V_CONSTANT_NAMES)) == 28
-    assert len(set(APPENDIX_V_CONSTANT_NAMES) - KNOWN_FENCE_EXCEPTIONS) == 27
+    assert len(APPENDIX_V_CONSTANT_NAMES) == 29
+    assert len(set(APPENDIX_V_CONSTANT_NAMES)) == 29
+    assert len(set(APPENDIX_V_CONSTANT_NAMES) - KNOWN_FENCE_EXCEPTIONS) == 29

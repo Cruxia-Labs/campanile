@@ -27,7 +27,7 @@ from fixture_repo import build_fixture_repo
 
 from campanile import lines as L
 from campanile.fence import scan_bytes
-from campanile.lineage import collect, compute_repair
+from campanile.lineage import LineObservation, LineageData, collect, compute_repair
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -178,6 +178,118 @@ def test_repair_enrichment_ratio_via_independent_fraction_recomputation(tmp_path
     assert exact_ratio == Fraction(296, 7)   # 42 + 2/7, verified below
     assert r["enrichment"]["ratio"] == pytest.approx(float(exact_ratio), abs=1e-9)
     assert r["enrichment"]["ratio"] == pytest.approx(42.2857142857, abs=1e-6)
+
+
+# ---------------------------------------------------------------------------
+# Ruling application (2026-08-25): the three-way split (D5's headline
+# ratio excludes mechanical-held lines from both sides). The D16 fixture
+# has ZERO mechanical-class identities anywhere (authors_v1_class: alice/
+# carol/bob all "neither", claude-code[bot] "generative" — verified by
+# grep against agent_identity.MECHANICAL, not assumed), so it cannot
+# distinguish the new three-way split from the old binary one — this is
+# EMPIRICALLY confirmed below (mechanical_excluded.n == 0), not assumed,
+# per the ruling's own instruction to verify rather than take on faith.
+# Every OTHER assertion in this file (296/7, 1.0 volume share, 4/17
+# exposure, 8/20 delegated) is therefore unchanged by construction, which
+# the untouched tests above already prove by still passing.
+# ---------------------------------------------------------------------------
+
+def test_repair_fixture_has_zero_mechanical_excluded(tmp_path):
+    """Empirical, not assumed: the ruling only changes numbers on a repo
+    with mechanical-held lines, and the D16 fixture has none."""
+    exp = build_fixture_repo(tmp_path)
+    data = collect(str(tmp_path), exp["head"])
+    r = compute_repair(data)
+    mech = r["enrichment"]["mechanical_excluded"]
+    assert mech["n"] == 0
+    assert mech["share"] == pytest.approx(0.0)
+
+    report = L.render_repair_report(r, repo_name="fx", pin=exp["head"],
+                                     n_commits=len(data.commits), version="1.1.0")
+    # n == 0 -> REPAIR_MECH_EXCL must NOT render (item: "only when n > 0")
+    assert L.REPAIR_MECH_EXCL.split(":")[0] not in report
+
+
+def test_repair_mechanical_excluded_from_ratio_and_disclosed():
+    """A hand-built LineageData (not a real git repo) — full control over
+    decile bucketing, which real commit dates would make fragile to
+    hand-derive for an 11+-observation population (age_deciles needs
+    n>=11 before any bucket holds 2 items at all: divmod(n,10) only
+    yields a nonzero `extra` once n>10 — see age_deciles' own docstring).
+
+    11 non-mechanical observations: a tied generative-death and
+    neither-death (both duration=1.0) rank 0/1 -> share decile bucket 0
+    (extra=1 at n=11, so bucket 0 alone gets 2 items); 9 censored
+    (never-dying) padding observations at strictly increasing durations
+    2.0..10.0 rank 2..10 -> each alone in its own bucket 1..9, each
+    contributing (0,0) to the MH sum regardless of cohort (a stratum
+    where only one side has any deaths contributes 0 to both terms of
+    mh_rate_ratio's formula — shown directly in survival.py's own
+    docstring). So the ONLY nonzero stratum is bucket 0:
+    d_a=1,days_a=1.0,d_h=1,days_h=1.0 -> num=1*1/2=0.5, den=1*1/2=0.5 ->
+    ratio=1.00 ("indistinguishable" per REPAIR_ENRICH's own parenthetical).
+
+    A 12th, MECHANICAL observation is added with the SAME duration=1.0
+    and event_observed=True (a death) as the tied pair — chosen
+    deliberately to land in the same age range as the pair, so if the
+    exclusion were missing, N would become 12 (age_deciles(12): extra=2,
+    bucket0 gets 2 of the 3 tied items, the third spills to bucket1) and
+    the strata (and likely the ratio) would shift. Asserting the ratio
+    stays EXACTLY 1.00 despite this observation being present in the
+    INPUT proves the exclusion is real, not just internally consistent —
+    and the strata's own conservation sum (exactly 2 deaths total, never
+    3) proves it directly, independent of the ratio arithmetic.
+    """
+    ratio_obs = (
+        [LineObservation(None, 0, 1.0, True, "generative", 10, "neither"),
+         LineObservation(None, 1, 1.0, True, None, 11, "generative")]
+        + [LineObservation(None, i + 2, float(i + 2), False, None, None, None)
+           for i in range(9)]
+    )
+    mech_obs = [LineObservation(None, 20, 1.0, True, "mechanical", 21, "neither")]
+
+    data = LineageData(observations=ratio_obs + mech_obs, commits=[],
+                       pin_date="2024-01-01", surviving_agent_held=1,
+                       surviving_total=2)
+    r = compute_repair(data)
+
+    assert r["enrichment"]["ratio"] == pytest.approx(1.0)
+
+    mech = r["enrichment"]["mechanical_excluded"]
+    assert mech["n"] == 1
+    assert mech["share"] == pytest.approx(1 / 12)   # 1 of 12 TOTAL observations
+
+    strata = r["enrichment"]["strata"]
+    assert sum(s["deaths_agent"] for s in strata) == 1
+    assert sum(s["deaths_human"] for s in strata) == 1
+    assert sum(s["deaths_agent"] + s["deaths_human"] for s in strata) == 2  # NOT 3
+
+    report = L.render_repair_report(r, repo_name="fx2", pin="f" * 40,
+                                     n_commits=1, version="1.1.0")
+    assert L.REPAIR_MECH_EXCL.format(n=1, pct="8.3%") in report
+    assert L.REPAIR_ENRICH.format(ratio="1.00") in report
+    assert scan_bytes(report.encode()) == []
+
+
+def test_repair_mechanical_excluded_zero_n_never_renders():
+    """The renderer's `n > 0` gate, exercised directly (not just implied
+    by the D16 fixture's own zero case above): a synthetic `computed`
+    dict with mechanical_excluded.n == 0 must not print the line, even
+    though the key is present (--json always carries the three-way
+    bases — this is the prose-only gate)."""
+    computed = {
+        "zero_agent": False,
+        "epoch_v1": "identity_v1_author",
+        "epoch_v2": "identity_v2_trailer",
+        "enrichment": {"ratio": 2.0, "strata": [],
+                       "mechanical_excluded": {"n": 0, "share": 0.0}},
+        "volume": {"share": None, "exposure_share": 0.1},
+        "delegated": {"delegated_share": 0.0, "trailer_only_share": 0.0},
+    }
+    report = L.render_repair_report(computed, repo_name="x", pin="f" * 40,
+                                    n_commits=1, version="1.1.0")
+    assert L.REPAIR_MECH_EXCL.split(":")[0] not in report
+    assert scan_bytes(report.encode()) == []
 
 
 # ---------------------------------------------------------------------------

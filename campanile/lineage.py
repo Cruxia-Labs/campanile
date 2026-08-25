@@ -207,8 +207,19 @@ def _is_agent_held(v1_class: str | None) -> bool:
     bucket, unlike survival's explicit 3-cohort law). agent-held = v1
     class "generative"; human-held = everything else (None AND
     "mechanical" both count as the human-held/human-authored side of this
-    specific binary — D5 never carves mechanical out as its own case)."""
+    specific binary — D5 never carves mechanical out as its own case).
+    Still used for zero_agent/n_agent_held_observations (unaffected by
+    the mechanical exclusion below) and for the volume form (untouched —
+    the ruling names the headline RATIO specifically; see
+    _cohort_key/compute_repair's own comment)."""
     return v1_class == "generative"
+
+
+def _cohort_key(v1_class: str | None) -> str:
+    """generative / mechanical / neither — the same three-way partition
+    compute_survival()'s own cohorts use (moved above compute_repair so
+    both consumers share one definition, never two drifting copies)."""
+    return v1_class if v1_class in ("generative", "mechanical") else "neither"
 
 
 def compute_repair(data: LineageData) -> dict:
@@ -216,12 +227,40 @@ def compute_repair(data: LineageData) -> dict:
                                if _is_agent_held(o.birth_class))
     zero_agent = n_agent_observations == 0
 
-    # -- (a) enrichment: age-decile-stratified MH ratio ---------------------
-    durations = [o.duration_days for o in data.observations]
+    # -- (a) enrichment: age-decile-stratified MH ratio, three-way split ---
+    # Architect ruling on the WS-R2.2 STOP-AND-ASK (2026-08-25): the
+    # HEADLINE ratio is generative-held vs neither-held (human);
+    # mechanical-held lines are a third bucket, excluded from BOTH sides
+    # of the ratio AND from the age-decile population it is matched over
+    # (a mechanical-held line shifts no one's exposure risk set) —
+    # dependabot is neither the delegation story nor the human baseline.
+    # Counted and disclosed via REPAIR_MECH_EXCL whenever n > 0;
+    # mechanical_excluded is always present in --json regardless (the
+    # three-way bases always ship). Scope note (logged, not a STOP-AND-
+    # ASK — isolated, no protected file, easily correctable): the ruling's
+    # own wording names "the ratio" specifically, so this exclusion is
+    # NOT extended to the volume form below, which keeps its pre-ruling
+    # "not generative" (agent vs everything else) semantics — mechanical-
+    # killed/mechanical-held lines still land on volume's human/non-agent
+    # side exactly as before. The D16 fixture cannot distinguish either
+    # reading (zero mechanical-class identities anywhere in it — verified
+    # against authors_v1_class, not assumed), so this scope choice changes
+    # no fixture-exact number; tests/test_repair.py exercises it directly
+    # with a hand-built LineageData that DOES carry a mechanical
+    # observation.
+    ratio_observations = [o for o in data.observations
+                          if _cohort_key(o.birth_class) != "mechanical"]
+    mech_observations = [o for o in data.observations
+                         if _cohort_key(o.birth_class) == "mechanical"]
+    n_mech_excluded = len(mech_observations)
+    mech_share = (n_mech_excluded / len(data.observations)
+                 if data.observations else None)
+
+    durations = [o.duration_days for o in ratio_observations]
     buckets = age_deciles(durations) if durations else []
     strata = [{"decile": d, "deaths_agent": 0, "days_agent": 0.0,
               "deaths_human": 0, "days_human": 0.0} for d in range(10)]
-    for obs, b in zip(data.observations, buckets):
+    for obs, b in zip(ratio_observations, buckets):
         s = strata[b]
         if _is_agent_held(obs.birth_class):
             s["days_agent"] += obs.duration_days
@@ -259,7 +298,11 @@ def compute_repair(data: LineageData) -> dict:
         "zero_agent": zero_agent,
         "n_observations": len(data.observations),
         "n_agent_held_observations": n_agent_observations,
-        "enrichment": {"ratio": ratio, "strata": strata},
+        "enrichment": {
+            "ratio": ratio,
+            "strata": strata,
+            "mechanical_excluded": {"n": n_mech_excluded, "share": mech_share},
+        },
         "volume": {
             "share": volume_share,
             "exposure_share": exposure_share,

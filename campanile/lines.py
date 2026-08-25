@@ -415,15 +415,13 @@ def render_disclosure_md() -> str:
 # present in every render of its readout (the fence bans words; co-
 # presence is enforced by test, not by the fence).
 #
-# KNOWN EXCEPTION (WS-R2.1 self-consistency check, logged in the plan's
-# STOP-AND-ASK log, not fixed here): WIT_CLEAN's "a fixed record
-# predicate" contains the newly-banned word "fixed" and FAILS the fence
-# scan as written. WIT_CLEAN is landed verbatim per this workstream's
-# instruction (constants land now; WS-R2.4 wires them) and is NOT used by
-# any renderer WS-R2.1/WS-R2.2 ships — the fence-fail is inert until
-# WS-R2.4 wires witnessability rendering, but it WILL need an Architect
-# wording ruling before that render ships. See tests/test_fence_r2.py for
-# the test that documents this exact, narrow exception.
+# RESOLVED EXCEPTION (WS-R2.1 self-consistency check flagged WIT_CLEAN's
+# original "a fixed record predicate" tripping the newly-banned "fixed";
+# logged in the plan's STOP-AND-ASK log). ARCHITECT RULING 2026-08-25:
+# reworded to "a literal record predicate" — matches the taxonomy's own
+# vocabulary and passes the fence. Applied here verbatim by the ruling-
+# application commit that precedes WS-R2.3/R2.4; tests/test_fence_r2.py's
+# WIT_CLEAN-specific test now asserts the PASS, not the prior failure.
 
 REPAIR_HEADER = "repair burden — replacement of agent-held lines; intent never claimed"
 REPAIR_DEFN = ("a line counts when a later commit replaces it. replacement is a fact "
@@ -433,6 +431,12 @@ REPAIR_ENRICH = ("age-matched replacement-rate ratio, agent-held vs human-held: 
 REPAIR_VOLUME = ("share of human-commit line replacements that hit agent-held lines: "
                  "{share} (agent-held exposure share: {exposure})")
 REPAIR_UNMATCHED_BAN = "unmatched raw ratios are not rendered."
+REPAIR_MECH_EXCL = "mechanical-held lines excluded from the ratio: {n} ({pct})"
+# (added by Architect ruling 2026-08-25 on the R2.2 STOP-AND-ASK: the headline
+#  ratio is generative-held vs NEITHER-held (human); mechanical-held lines are a
+#  third bucket, excluded from both sides — dependabot is neither the delegation
+#  story nor the human baseline — and disclosed with this line whenever n > 0.
+#  --json carries the full three-way bases always.)
 
 SURV_HEADER = "line survival — how long lines live, by author class"
 SURV_MEDIAN = "KM median lifetime, {cls}: {median} days"
@@ -447,7 +451,7 @@ EFF_NOTE = ("a rate change co-occurring with a rule's birth is a fact about date
             "never a claim about causes.")
 
 WIT_HEADER = "witnessability — how much of this contract the record can check"
-WIT_CLEAN = "CLEAN {n} ({pct}) — compiles to a fixed record predicate"
+WIT_CLEAN = "CLEAN {n} ({pct}) — compiles to a literal record predicate"
 WIT_SCOPED = "SCOPED {n} ({pct}) — checkable once a scope is declared"
 WIT_SEMANTIC = "SEMANTIC-SHAPED {n} ({pct}) — countable; not judged by this tool"
 WIT_DARK = ("UNWITNESSABLE {n} ({pct}) — the record cannot distinguish obedience "
@@ -518,6 +522,9 @@ def render_repair_report(computed: dict, *, repo_name: str, pin: str,
         vol = computed["volume"]
         if enr["ratio"] is not None:
             lines.append(REPAIR_ENRICH.format(ratio=_ratio2(enr["ratio"])))
+        mech = enr.get("mechanical_excluded")
+        if mech and mech["n"] > 0:
+            lines.append(REPAIR_MECH_EXCL.format(n=mech["n"], pct=_pct1(mech["share"])))
         if vol["share"] is not None:
             lines.append(REPAIR_VOLUME.format(
                 share=_pct1(vol["share"]), exposure=_pct1(vol["exposure_share"])))
