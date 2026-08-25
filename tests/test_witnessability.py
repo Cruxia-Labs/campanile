@@ -85,8 +85,10 @@ def test_clause_lead_skip_finds_the_main_clause_verb():
 
 # ---------------------------------------------------------------------------
 # classify_directive_line — one class at a time, then the two explicit
-# precedence cases (CLEAN beats UNWITNESSABLE; SCOPED, generalized under
-# the same reasoning, also beats UNWITNESSABLE).
+# precedence cases: UNWITNESSABLE beats CLEAN, and UNWITNESSABLE beats
+# SCOPED (REVERSED by Architect ruling 2026-08-25 — order-shape now wins
+# over a literal token; see scars.py's "PRECEDENCE REVERSAL" module
+# comment for the full empirical case).
 # ---------------------------------------------------------------------------
 
 def test_classify_clean_quoted_backticked_and_path_shaped():
@@ -134,21 +136,63 @@ def test_classify_non_directive_gate_failures():
         "This is just reference material.") == scars.NON_DIRECTIVE
 
 
-def test_precedence_clean_beats_unwitnessable():
-    """A line matching BOTH the order-words test AND a CLEAN literal:
-    per the plan's explicit ruling ("a literal token makes the -S
-    predicate compilable regardless of order words"), CLEAN wins."""
+def test_precedence_unwitnessable_beats_clean():
+    """REVERSED by Architect ruling 2026-08-25 (was
+    test_precedence_clean_beats_unwitnessable, asserting CLEAN). The
+    original ruling ("a literal token makes the -S predicate compilable
+    regardless of order words") was shown wrong empirically: it read
+    litellm's dark share at 3.1% against a sealed flagship study reading
+    46% unwitnessable on the same concept. A line matching BOTH the
+    order-words test AND a CLEAN literal is now UNWITNESSABLE — the
+    literal names WHAT, order-shape hides WHETHER it was obeyed, and the
+    record can't see WHETHER no matter how concretely WHAT is named."""
     line = "before merging, never commit `secrets.yaml` to the repo"
-    assert scars.classify_directive_line(line) == scars.CLEAN
+    assert scars.classify_directive_line(line) == scars.UNWITNESSABLE
 
 
-def test_precedence_scoped_beats_unwitnessable():
-    """The identical reasoning, generalized to SCOPED (logged in
-    scars.py's module comment as an extension of the stated ruling, not
-    a fresh ambiguity — no absurd reading found here or anywhere else in
-    this test file)."""
+def test_precedence_unwitnessable_beats_scoped():
+    """REVERSED by the same 2026-08-25 ruling (was
+    test_precedence_scoped_beats_unwitnessable, asserting SCOPED) — the
+    identical reasoning applies to SCOPED, which yields to UNWITNESSABLE
+    exactly as CLEAN now does."""
     line = "before merging, do not add files under docs/legacy/"
-    assert scars.classify_directive_line(line) == scars.SCOPED
+    assert scars.classify_directive_line(line) == scars.UNWITNESSABLE
+
+
+def test_precedence_reversal_targeted_cases():
+    """The three cases named directly by the 2026-08-25 ruling. Each was
+    hand-traced against the real regexes before being asserted here (not
+    guessed):
+
+    "always run tests before committing changes" -> UNWITNESSABLE. This
+    is the ruling's own motivating example: "always" gates it in as a
+    directive, and "before" is an order word, so it is UNWITNESSABLE.
+    (It contains no quoted/backticked/path-shaped token either, so this
+    line was already UNWITNESSABLE under the OLD precedence too — the
+    ruling's point is conceptual, that obedience to it is order-shaped
+    even though it is built from concrete, findable words, not that this
+    specific line used to read differently under the old code.)
+
+    "never use `eval()` anywhere" -> CLEAN. "never" gates it in; "eval()"
+    is a 6-character backticked token, meeting _QUOTED_LITERAL_RE's
+    {6,}-char floor; no order word appears anywhere in the line. CLEAN
+    under both the old and new precedence — a plain literal case with
+    nothing to reverse.
+
+    "when editing docs, keep lines short" -> UNWITNESSABLE. No keyword
+    match, but the imperative-verb heuristic's clause-lead skip strips
+    the leading "when editing docs, " subordinate clause and finds "keep"
+    as the main-clause verb, so the gate passes. "when" is an order word,
+    so UNWITNESSABLE wins (and, as with the first case, this line has no
+    CLEAN/SCOPED marker to have contested it under the old precedence
+    either — the trigger word "when" is what makes it UNWITNESSABLE).
+    """
+    assert scars.classify_directive_line(
+        "always run tests before committing changes") == scars.UNWITNESSABLE
+    assert scars.classify_directive_line(
+        "never use `eval()` anywhere") == scars.CLEAN
+    assert scars.classify_directive_line(
+        "when editing docs, keep lines short") == scars.UNWITNESSABLE
 
 
 # ---------------------------------------------------------------------------
@@ -159,11 +203,24 @@ def test_precedence_scoped_beats_unwitnessable():
 #   "- be helpful"                      -> NON_DIRECTIVE ("be": len<3 / stopword)
 #   "- never call UNSAFE_CALL directly" -> SEMANTIC-SHAPED (bare word, no
 #                                          quote/backtick/path shape)
+#
+# RE-CHECKED under the 2026-08-25 precedence reversal (UNWITNESSABLE now
+# tested BEFORE CLEAN/SCOPED): re-classifying does not change this line's
+# class, because it changes only which class wins when a line matches
+# MORE THAN ONE marker, and this line matches only one to begin with —
+# "never call UNSAFE_CALL directly" contains none of the order words
+# r"\b(before|after|first|then|prior|once|when|while|during)\b" (checked
+# against the fixture's own literal text, not assumed), so it was never
+# eligible for UNWITNESSABLE either before or after the reversal. It
+# stays SEMANTIC-SHAPED: the bare-word judgment call (a bare
+# "UNSAFE_CALL" doesn't qualify as a CLEAN literal) is untouched by this
+# ruling and is re-asserted below exactly as before.
+#
 # n_lines=3, n_directives=1, CLEAN=0, SCOPED=0, UNWITNESSABLE=0,
-# SEMANTIC-SHAPED=1, NON_DIRECTIVE=2. Cross-checked live against the real
-# function (this file's own test above already proves each line's
-# classification in isolation) before being asserted as the aggregate
-# here.
+# SEMANTIC-SHAPED=1, NON_DIRECTIVE=2 — UNCHANGED after the reversal.
+# Cross-checked live against the real function (this file's own test
+# above already proves each line's classification in isolation) before
+# being asserted as the aggregate here.
 # ---------------------------------------------------------------------------
 
 def test_witnessability_fixture_claude_md_exact_counts(tmp_path):

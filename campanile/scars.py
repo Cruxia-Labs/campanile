@@ -167,15 +167,36 @@ def render(repo_name: str, cen: dict, full: bool = False) -> str:
 #   heuristic ever runs, so the two mechanisms cover each other's gaps in
 #   the common case.
 #
-# A line that passes the gate is classified, testing IN THIS ORDER (first
-# match wins):
+# PRECEDENCE REVERSAL (Architect ruling, 2026-08-25): the paragraph below
+# describing CLEAN and SCOPED as beating UNWITNESSABLE was this estate's
+# original ruling (WS-R2.4), and it was WRONG — shown empirically, not
+# just re-argued. Under that ruling, BerriAI/litellm's dark share read
+# 3.1% (see the WS-R2.4 shipped-note in the plan). The sealed
+# prereg_reconciliation_2026Q3 taxonomy study — a richer classifier, run
+# over a flagship sample — read 46% unwitnessable on the same underlying
+# concept. The gap is precedence, not noise: a directive like "always run
+# tests before committing" is built from literal words, but OBEDIENCE to
+# it is order-shaped — the record left behind is byte-identical whether
+# the order was honored or not. A literal token tells you WHAT was
+# touched; it says nothing about WHEN relative to some other event, and
+# WHEN is exactly what a line-level git record cannot see. Per the frozen
+# taxonomy's own order test, order-shape wins. Classes are now tested IN
+# THIS ORDER (first match wins):
 #
-#   CLEAN — contains a literal token of length >= 6 that appears verbatim
-#     as a quoted string, a backticked token, or a path-shaped token (a
-#     dotted filename such as "docs/SPEC.md" or "SPEC.md" — NOT a bare
-#     directory and NOT a glob, both of which are SCOPED's signal
-#     instead). A judgment call, logged (not a fresh STOP-AND-ASK: no
-#     protected file, isolated, one regex to change if reversed): a BARE,
+#   UNWITNESSABLE — contains a process/order/timing word: r"\b(before|
+#     after|first|then|prior|once|when|while|during)\b" (case-
+#     insensitive) — the frozen taxonomy's own order test, now tested
+#     FIRST (the reversal above). A line carrying an order word is
+#     UNWITNESSABLE regardless of whether it ALSO carries a CLEAN literal
+#     or a SCOPED marker: naming the file or the token doesn't make
+#     obedience checkable when the thing actually at issue is sequencing.
+#   CLEAN — not UNWITNESSABLE, and contains a literal token of length >= 6
+#     that appears verbatim as a quoted string, a backticked token, or a
+#     path-shaped token (a dotted filename such as "docs/SPEC.md" or
+#     "SPEC.md" — NOT a bare directory and NOT a glob, both of which are
+#     SCOPED's signal instead). A judgment call, logged (not a fresh
+#     STOP-AND-ASK: no protected file, isolated, one regex to change if
+#     reversed), UNCHANGED by the precedence reversal above: a BARE,
 #     unquoted/unbacktick/non-path word — even a long, code-shaped one
 #     like "UNSAFE_CALL" — does NOT qualify as CLEAN on its own. Reasons:
 #     (1) the plan's own definition enumerates exactly three literal
@@ -191,26 +212,14 @@ def render(repo_name: str, cen: dict, full: bool = False) -> str:
 #     leans on this exact gap for its --from-scars contamination guard,
 #     which only makes sense if a bare in-prose mention is not itself
 #     treated as a ready-made compilable predicate.
-#   SCOPED — not CLEAN, but contains a path/glob scope marker: a token
-#     containing "*" (a glob), or a bare directory-shaped token ending in
-#     "/" (e.g. "tests/", "under src/").
-#   UNWITNESSABLE — not CLEAN, not SCOPED, and contains a process/order/
-#     timing word: r"\b(before|after|first|then|prior|once|when|while|
-#     during)\b" (case-insensitive) — the frozen taxonomy's own order
-#     test, deliberately tested AFTER CLEAN and SCOPED. The plan states
-#     this precedence explicitly for CLEAN ("a literal token makes the -S
-#     predicate compilable regardless of order words"); SCOPED is
-#     generalized here under the IDENTICAL reasoning — a scope-bound
-#     predicate is exactly as compilable as a clean one, order words
-#     notwithstanding — logged as an extension of the stated ruling, not
-#     a separate ambiguity (no absurd case surfaced on the fixture or in
-#     testing; if one turns up later, that is the STOP-AND-ASK, not this
-#     comment).
-#   SEMANTIC-SHAPED — everything else: a real directive with neither a
-#     literal core nor a declared scope.
+#   SCOPED — not UNWITNESSABLE, not CLEAN, but contains a path/glob scope
+#     marker: a token containing "*" (a glob), or a bare directory-shaped
+#     token ending in "/" (e.g. "tests/", "under src/").
+#   SEMANTIC-SHAPED — everything else: a real directive with no order
+#     word, no literal core, and no declared scope.
 #
-# Precedence is therefore: NON_DIRECTIVE gate first; then CLEAN; then
-# SCOPED; then UNWITNESSABLE; else SEMANTIC-SHAPED.
+# Precedence is therefore: NON_DIRECTIVE gate first; then UNWITNESSABLE
+# (order-shaped); then CLEAN; then SCOPED; else SEMANTIC-SHAPED.
 # ---------------------------------------------------------------------------
 
 DIRECTIVE_KEYWORDS_RE = re.compile(
@@ -303,11 +312,16 @@ _ORDER_WORDS_RE = re.compile(
 
 
 def classify_directive_line(line: str) -> str:
-    """One line -> CLEAN / SCOPED / SEMANTIC-SHAPED / UNWITNESSABLE /
+    """One line -> UNWITNESSABLE / CLEAN / SCOPED / SEMANTIC-SHAPED /
     NON_DIRECTIVE. See the module comment above ("THE METHOD") for the
-    published regexes and the precedence order."""
+    published regexes and the precedence order (REVERSED by Architect
+    ruling 2026-08-25: order-shape now wins over a literal token — see
+    the "PRECEDENCE REVERSAL" note above)."""
     if not is_directive(line):
         return NON_DIRECTIVE
+
+    if _ORDER_WORDS_RE.search(line):
+        return UNWITNESSABLE
 
     if _QUOTED_LITERAL_RE.search(line):
         return CLEAN
@@ -317,9 +331,6 @@ def classify_directive_line(line: str) -> str:
 
     if _GLOB_RE.search(line) or _DIR_SCOPE_RE.search(line):
         return SCOPED
-
-    if _ORDER_WORDS_RE.search(line):
-        return UNWITNESSABLE
 
     return SEMANTIC
 
