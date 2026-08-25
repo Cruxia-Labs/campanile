@@ -539,6 +539,49 @@ def render_repair_report(computed: dict, *, repo_name: str, pin: str,
     return "\n".join(lines) + "\n"
 
 
+def render_efficacy_report(computed: dict, *, repo_name: str, version: str) -> str:
+    """computed: campanile.efficacy.measure_rule()'s own return dict. Law
+    9's containment exception licenses printing the needle/placebo
+    literals verbatim ("rule text from contract files... is quotable —
+    it is the instrument's subject"); the caller's own fence-scan (cli.py,
+    same convention as repair/survival/scan) still refuses to emit if a
+    user-supplied literal happens to collide with the banned lexicon.
+    Only normalized_pre/normalized_post render (D11: raw_pre/raw_post are
+    --json-only, never prose) — via EFF_LINE/EFF_PLACEBO, the SAME two
+    constants for both the rule's own needle and its placebo, since
+    neither constant's text depends on which needle produced the
+    numbers (D8: no new prose beyond the plan's named constants)."""
+    r = computed["rule"]
+    p = computed["placebo_measure"]
+    lines = [
+        f"{TOOL} efficacy — {repo_name} at {computed['pin'][:12]}: "
+        f"needle {computed['needle']!r}",
+        EFF_HEADER,
+        "",
+        EFF_LINE.format(date=computed["born"][:10],
+                        pre=_ratio2(r["normalized_pre"]),
+                        post=_ratio2(r["normalized_post"])),
+        EFF_PLACEBO.format(ppre=_ratio2(p["normalized_pre"]),
+                           ppost=_ratio2(p["normalized_post"])),
+        EFF_NOTE,
+        EPOCH_FOOTER.format(epoch=computed["epoch"], version=version),
+    ]
+    return "\n".join(lines) + "\n"
+
+
+def render_efficacy_from_scars_report(result: dict, *, repo_name: str,
+                                      version: str) -> str:
+    """result: campanile.efficacy.from_scars()'s own return dict — one
+    render_efficacy_report() block per evaluated rule, back to back, in
+    the same order births() dated them. Rules with no extractable
+    literal (SEMANTIC-shaped, D7's vocabulary) are skipped from prose the
+    same way an empty cohort is elsewhere in this package — counted in
+    --json (n_skipped), not narrated with invented vocabulary (D8)."""
+    blocks = [render_efficacy_report(e, repo_name=repo_name, version=version)
+             for e in result["evaluated"]]
+    return "\n".join(blocks)
+
+
 def render_survival_report(computed: dict, *, repo_name: str, pin: str,
                            version: str) -> str:
     """computed: campanile.lineage.compute_survival()'s own return dict."""
