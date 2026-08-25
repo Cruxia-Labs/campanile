@@ -403,3 +403,81 @@ def render_disclosure_md() -> str:
 
 {DISCLOSURE_CONTACT}
 """
+
+
+# ================================================================== R2 ==
+# APPENDIX V — R2 VOCABULARY (Architect-drafted, 2026-08-25). Copied
+# VERBATIM from the plan's Appendix V by WS-R2.1 — wording changes are
+# STOP-AND-ASK, not a Builder's call. Formatting laws (stated once, apply
+# to every renderer built on these): shares render as percentages with one
+# decimal; ratios with two decimals; counts plain; every readout ends with
+# the epoch footer. Renderer tests assert the definition constant is
+# present in every render of its readout (the fence bans words; co-
+# presence is enforced by test, not by the fence).
+#
+# KNOWN EXCEPTION (WS-R2.1 self-consistency check, logged in the plan's
+# STOP-AND-ASK log, not fixed here): WIT_CLEAN's "a fixed record
+# predicate" contains the newly-banned word "fixed" and FAILS the fence
+# scan as written. WIT_CLEAN is landed verbatim per this workstream's
+# instruction (constants land now; WS-R2.4 wires them) and is NOT used by
+# any renderer WS-R2.1/WS-R2.2 ships — the fence-fail is inert until
+# WS-R2.4 wires witnessability rendering, but it WILL need an Architect
+# wording ruling before that render ships. See tests/test_fence_r2.py for
+# the test that documents this exact, narrow exception.
+
+REPAIR_HEADER = "repair burden — replacement of agent-held lines; intent never claimed"
+REPAIR_DEFN = ("a line counts when a later commit replaces it. replacement is a fact "
+               "about hunks in the record; why it happened is not in the record.")
+REPAIR_ENRICH = ("age-matched replacement-rate ratio, agent-held vs human-held: "
+                 "{ratio} (Mantel-Haenszel across age deciles; 1.00 = indistinguishable)")
+REPAIR_VOLUME = ("share of human-commit line replacements that hit agent-held lines: "
+                 "{share} (agent-held exposure share: {exposure})")
+REPAIR_UNMATCHED_BAN = "unmatched raw ratios are not rendered."
+
+SURV_HEADER = "line survival — how long lines live, by author class"
+SURV_MEDIAN = "KM median lifetime, {cls}: {median} days"
+SURV_MEDIAN_NR = "KM median not reached at {ndays} days observed, {cls}"
+SURV_CENSOR = "lines alive at the pin are censored, never dropped."
+
+EFF_HEADER = "rule efficacy — every rule birth is a dated intervention"
+EFF_LINE = ("rule born {date}: matching events per 30d before {pre} / after {post}, "
+            "normalized by repo activity")
+EFF_PLACEBO = "placebo needle beside it: before {ppre} / after {ppost}"
+EFF_NOTE = ("a rate change co-occurring with a rule's birth is a fact about dates, "
+            "never a claim about causes.")
+
+WIT_HEADER = "witnessability — how much of this contract the record can check"
+WIT_CLEAN = "CLEAN {n} ({pct}) — compiles to a fixed record predicate"
+WIT_SCOPED = "SCOPED {n} ({pct}) — checkable once a scope is declared"
+WIT_SEMANTIC = "SEMANTIC-SHAPED {n} ({pct}) — countable; not judged by this tool"
+WIT_DARK = ("UNWITNESSABLE {n} ({pct}) — the record cannot distinguish obedience "
+            "from its absence")
+WIT_NONDIR = "NON-DIRECTIVE {n} ({pct}) — reference material, not instructions"
+WIT_BASES = "computation bases: {directives} directives of {lines} lines read"
+WIT_LAST = ("the {pct} above is dark to every retrospective instrument, this one "
+            "included. only evidence created at execution time reaches it.")
+
+EPOCH_FOOTER = ("identity epoch: {epoch} · method: campanile {version} · "
+                "classification is a reading of the record, never an identity claim")
+
+DELEGATED_SHARE = "delegated-commit share: {share} (author or co-author reads generative)"
+TRAILER_ONLY_SHARE = ("trailer-only delegated share: {share} (delegation visible only "
+                      "through co-author trailers)")
+
+# Percentile lines (R3.3, render ONLY when BASE_RATES.json present — D14):
+PCTL_LINE = "fleet context: your {metric} sits at the {pctl} percentile of {n} repos ({epoch_label})"
+PCTL_ABSENT = "no fleet base rates present; raw numbers only."
+
+# WS-R7.3's sentence (Architect-drafted 2026-08-25; wired by R2.4 as the
+# FINAL line of the witnessability readout, directly after WIT_LAST — that
+# wiring completes R7.3). Landed here now per WS-R2.1 item 2; NOT wired by
+# WS-R2.1/WS-R2.2.
+GATE_POINTER = ("evidence at execution time is what the sagrada-mcp gate mints: a "
+                "receipt beside each tool call, on one chain, verifiable offline "
+                "with er1-verify. pip install sagrada-mcp")
+
+# Architect-pre-authorized fallback (WS-R2.2 item 4, 2026-08-25) — hereby
+# part of APPENDIX V. Used when a repo/cohort has zero agent-held (v1
+# generative-born) lines: renders instead of a ratio/share that would
+# otherwise divide by zero or compare against an empty cohort.
+NO_AGENT_LINES = "no agent-held lines in this record; cohort readouts not applicable."

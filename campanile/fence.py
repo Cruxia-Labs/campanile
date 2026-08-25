@@ -11,7 +11,10 @@ import sys
 from pathlib import Path
 
 BANNED = ("attacker", "compromise", "malicious", "backdoor", "infiltrat",
-          "suspect", "culprit", "perpetrator")
+          "suspect", "culprit", "perpetrator",
+          # R2 additions (WS-R2.1, APPENDIX V): repair-burden vocabulary
+          # must never read as an accusation or a verdict on quality.
+          "fixed", "mistake", "sloppy", "careless", "guilty")
 
 
 def scan_bytes(data: bytes, where: str = "artifact") -> list:
