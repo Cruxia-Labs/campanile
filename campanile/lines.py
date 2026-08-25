@@ -481,3 +481,83 @@ GATE_POINTER = ("evidence at execution time is what the sagrada-mcp gate mints: 
 # generative-born) lines: renders instead of a ratio/share that would
 # otherwise divide by zero or compare against an empty cohort.
 NO_AGENT_LINES = "no agent-held lines in this record; cohort readouts not applicable."
+
+
+# ---------------------------------------------------------------------------
+# WS-R2.2 renderers — `campanile repair` / `campanile survival`. Composed
+# entirely from the constants above; no new prose. Formatting laws:
+# percentages one decimal, ratios two decimals, day counts plain ints
+# (they are always whole numbers — every duration is a calendar-day
+# difference of two dates, never a fractional timestamp).
+# ---------------------------------------------------------------------------
+
+def _pct1(share: float | None) -> str:
+    return f"{share * 100:.1f}%" if share is not None else "—"
+
+
+def _ratio2(ratio: float | None) -> str:
+    return f"{ratio:.2f}" if ratio is not None else "—"
+
+
+def render_repair_report(computed: dict, *, repo_name: str, pin: str,
+                         n_commits: int, version: str) -> str:
+    """computed: campanile.lineage.compute_repair()'s own return dict —
+    the printed report and the --json payload are the SAME numbers, never
+    two independently-derived views (D8's own "computation bases print in
+    the readout" law)."""
+    lines = [
+        f"{TOOL} repair — {repo_name} at {pin[:12]}: {n_commits} commits",
+        REPAIR_HEADER,
+        REPAIR_DEFN,
+        "",
+    ]
+    if computed["zero_agent"]:
+        lines.append(NO_AGENT_LINES)
+    else:
+        enr = computed["enrichment"]
+        vol = computed["volume"]
+        if enr["ratio"] is not None:
+            lines.append(REPAIR_ENRICH.format(ratio=_ratio2(enr["ratio"])))
+        if vol["share"] is not None:
+            lines.append(REPAIR_VOLUME.format(
+                share=_pct1(vol["share"]), exposure=_pct1(vol["exposure_share"])))
+        lines.append(REPAIR_UNMATCHED_BAN)
+    lines.append(EPOCH_FOOTER.format(epoch=computed["epoch_v1"], version=version))
+    lines.append("")
+
+    d = computed["delegated"]
+    lines.append(DELEGATED_SHARE.format(share=_pct1(d["delegated_share"])))
+    lines.append(TRAILER_ONLY_SHARE.format(share=_pct1(d["trailer_only_share"])))
+    lines.append(EPOCH_FOOTER.format(epoch=computed["epoch_v2"], version=version))
+    return "\n".join(lines) + "\n"
+
+
+def render_survival_report(computed: dict, *, repo_name: str, pin: str,
+                           version: str) -> str:
+    """computed: campanile.lineage.compute_survival()'s own return dict."""
+    lines = [
+        f"{TOOL} survival — {repo_name} at {pin[:12]}",
+        SURV_HEADER,
+        "",
+    ]
+    for cls in ("generative", "mechanical", "neither"):
+        cohort = computed["cohorts"][cls]
+        if cohort["n"] == 0:
+            # Only the agent-held (generative) cohort has licensed
+            # vocabulary for "empty" (NO_AGENT_LINES, WS-R2.2 item 4).
+            # mechanical/neither empty is common (most repos have no
+            # bot-authored surviving lines) and unnamed by the plan —
+            # "simply render the numbers that exist" licenses rendering
+            # NOTHING for a cohort with nothing to report, rather than
+            # inventing new prose (a STOP-AND-ASK in its own right).
+            if cls == "generative":
+                lines.append(NO_AGENT_LINES)
+            continue
+        if cohort["median"] is not None:
+            lines.append(SURV_MEDIAN.format(cls=cls, median=int(cohort["median"])))
+        else:
+            lines.append(SURV_MEDIAN_NR.format(
+                cls=cls, ndays=round(cohort["max_duration"])))
+    lines.append(SURV_CENSOR)
+    lines.append(EPOCH_FOOTER.format(epoch=computed["epoch"], version=version))
+    return "\n".join(lines) + "\n"

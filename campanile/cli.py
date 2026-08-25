@@ -14,6 +14,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+from campanile import __version__
 from campanile import lines as L
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
@@ -151,6 +152,67 @@ def _agent_shares(repo: Path, result: dict) -> dict:
                           for c, d in final.class_author.items()}}
 
 
+def cmd_repair(args) -> int:
+    from campanile import lineage
+    from campanile.fence import scan_bytes
+    from campanile.replay import GIT_PINS
+    repo = Path(args.path).resolve()
+    pin = subprocess.run(["git", *GIT_PINS, "-C", str(repo), "rev-parse",
+                          "HEAD"], check=True, capture_output=True
+                         ).stdout.decode().strip()
+    data = lineage.collect(str(repo), pin)
+    computed = lineage.compute_repair(data)
+    if args.json:
+        payload = json.dumps(computed, indent=1, sort_keys=True) + "\n"
+        hits = scan_bytes(payload.encode())
+        if hits:
+            print(f"FENCE RED: output contains {hits} — refusing to emit",
+                  file=sys.stderr)
+            return 2
+        print(payload, end="")
+        return 0
+    report = L.render_repair_report(computed, repo_name=repo.name, pin=pin,
+                                    n_commits=len(data.commits),
+                                    version=__version__)
+    hits = scan_bytes(report.encode())
+    if hits:
+        print(f"FENCE RED: output contains {hits} — refusing to emit",
+              file=sys.stderr)
+        return 2
+    print(report, end="")
+    return 0
+
+
+def cmd_survival(args) -> int:
+    from campanile import lineage
+    from campanile.fence import scan_bytes
+    from campanile.replay import GIT_PINS
+    repo = Path(args.path).resolve()
+    pin = subprocess.run(["git", *GIT_PINS, "-C", str(repo), "rev-parse",
+                          "HEAD"], check=True, capture_output=True
+                         ).stdout.decode().strip()
+    data = lineage.collect(str(repo), pin)
+    computed = lineage.compute_survival(data)
+    if args.json:
+        payload = json.dumps(computed, indent=1, sort_keys=True) + "\n"
+        hits = scan_bytes(payload.encode())
+        if hits:
+            print(f"FENCE RED: output contains {hits} — refusing to emit",
+                  file=sys.stderr)
+            return 2
+        print(payload, end="")
+        return 0
+    report = L.render_survival_report(computed, repo_name=repo.name, pin=pin,
+                                      version=__version__)
+    hits = scan_bytes(report.encode())
+    if hits:
+        print(f"FENCE RED: output contains {hits} — refusing to emit",
+              file=sys.stderr)
+        return 2
+    print(report, end="")
+    return 0
+
+
 def cmd_scars(args) -> int:
     from campanile.scars import census, render
     repo = Path(args.path).resolve()
@@ -233,6 +295,18 @@ def main(argv=None) -> int:
     p.add_argument("--personas", action="store_true",
                    help="print recorded author strings instead of roles")
     p.set_defaults(fn=cmd_scan)
+    p = sub.add_parser("repair",
+                       help="repair burden — replacement of agent-held lines")
+    p.add_argument("path", nargs="?", default=".")
+    p.add_argument("--json", action="store_true",
+                   help="machine-readable computation bases only, no prose")
+    p.set_defaults(fn=cmd_repair)
+    p = sub.add_parser("survival",
+                       help="line survival — how long lines live, by author class")
+    p.add_argument("path", nargs="?", default=".")
+    p.add_argument("--json", action="store_true",
+                   help="machine-readable KM curves only, no prose")
+    p.set_defaults(fn=cmd_survival)
     p = sub.add_parser("scars",
                        help="birth record of the repo's agent contracts")
     p.add_argument("path", nargs="?", default=".")

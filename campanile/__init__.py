@@ -15,4 +15,12 @@ What a custody inversion is — and is not — travels as SCHEMA in every event
 object (vector.py): structural measurement, never an accusation.
 """
 
-__version__ = "1.0.0.dev0"
+
+# WS-R2.2 note: this constant had zero importers anywhere in the shipped
+# package or test suite (grepped) and had drifted from pyproject.toml's
+# version = "1.1.0" (this file said "1.0.0.dev0"). EPOCH_FOOTER's
+# {version} slot is the first consumer, so the drift stops being inert —
+# corrected to match pyproject.toml's CURRENT value, not bumped ahead of
+# it. The 1.1.0 -> 1.2.0 bump belongs to WS-R2.5 (release hygiene), when
+# pyproject.toml itself moves.
+__version__ = "1.1.0"
