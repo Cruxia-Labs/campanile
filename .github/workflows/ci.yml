@@ -34,6 +34,14 @@ jobs:
           "$PY" -m pip install -q .
           "$PY" -m pip freeze --exclude-editable | grep -vi '^campanile' \
             | grep . && { echo 'DEPENDENCY CREPT INTO THE CORE'; exit 1; } || true
+          # the freeze check above only catches a DECLARED dependency
+          # (pyproject.toml's own [] would never grow one by accident);
+          # it cannot catch an undeclared `import` of something absent
+          # from this still-pytest-free venv. Import every module added
+          # since 1.1.0 here, in the same pristine venv, before pytest's
+          # own transitive deps (pluggy, iniconfig, packaging, ...) land
+          # and could mask a stray third-party import as "already there".
+          "$PY" -c "import campanile.survival, campanile.lineage, campanile.efficacy, campanile.agent_identity_v2"
       - name: install pytest (after the zero-dep assertion, deliberately)
         shell: bash
         run: '"$PY" -m pip install -q pytest'

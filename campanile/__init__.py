@@ -23,4 +23,8 @@ object (vector.py): structural measurement, never an accusation.
 # corrected to match pyproject.toml's CURRENT value, not bumped ahead of
 # it. The 1.1.0 -> 1.2.0 bump belongs to WS-R2.5 (release hygiene), when
 # pyproject.toml itself moves.
-__version__ = "1.1.0"
+#
+# WS-R2.5 note: that bump. Both this constant and pyproject.toml's
+# version move to 1.2.0 together, kept equal per law 4 / the R2.2 note
+# above — this is still the only consumer of this constant.
+__version__ = "1.2.0"
