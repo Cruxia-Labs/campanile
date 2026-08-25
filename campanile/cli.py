@@ -271,8 +271,31 @@ def cmd_efficacy(args) -> int:
 
 
 def cmd_scars(args) -> int:
+    from campanile.fence import scan_bytes
     from campanile.scars import census, render
     repo = Path(args.path).resolve()
+
+    if args.witnessability:
+        from campanile.scars import witnessability
+        computed = witnessability(str(repo))
+        if args.json:
+            payload = json.dumps(computed, indent=1, sort_keys=True) + "\n"
+            hits = scan_bytes(payload.encode())
+            if hits:
+                print(f"FENCE RED: output contains {hits} — refusing to "
+                      "emit", file=sys.stderr)
+                return 2
+            Path(args.json).write_text(payload, encoding="utf-8")
+        report = L.render_witnessability_report(
+            computed, repo_name=repo.name, version=__version__)
+        hits = scan_bytes(report.encode())
+        if hits:
+            print(f"FENCE RED: output contains {hits} — refusing to emit",
+                  file=sys.stderr)
+            return 2
+        print(report, end="")
+        return 0
+
     cen = census(str(repo))
     if args.json:
         Path(args.json).write_text(
@@ -370,6 +393,9 @@ def main(argv=None) -> int:
     p.add_argument("--rules", action="store_true",
                    help="print each rule line with its birth date")
     p.add_argument("--json", metavar="FILE", help="also write the census JSON")
+    p.add_argument("--witnessability", action="store_true",
+                   help="classify every directive line by how much the "
+                        "record can check it (D7), instead of the birth census")
     p.set_defaults(fn=cmd_scars)
     p = sub.add_parser("efficacy",
                        help="rule efficacy — every rule birth is a dated intervention")

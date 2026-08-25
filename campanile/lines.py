@@ -582,6 +582,39 @@ def render_efficacy_from_scars_report(result: dict, *, repo_name: str,
     return "\n".join(blocks)
 
 
+def render_witnessability_report(computed: dict, *, repo_name: str,
+                                 version: str) -> str:
+    """computed: campanile.scars.witnessability()'s own return dict. All
+    five classes always render (unlike survival's empty-cohort omission
+    law) — this is a complete partition of the contract's lines, so a
+    zero-count class is still a real, informative fact about the
+    contract ("this file has zero CLEAN rules"), not an inapplicable
+    cohort. GATE_POINTER is the last line before EPOCH_FOOTER — its own
+    wiring here is what completes WS-R7.3 (the scan's final line points
+    at the live gate)."""
+    counts = computed["counts"]
+    shares = computed["shares"]
+    lines = [
+        f"{TOOL} scars --witnessability — {repo_name}",
+        WIT_HEADER,
+        "",
+        WIT_CLEAN.format(n=counts["CLEAN"], pct=_pct1(shares["CLEAN"])),
+        WIT_SCOPED.format(n=counts["SCOPED"], pct=_pct1(shares["SCOPED"])),
+        WIT_SEMANTIC.format(n=counts["SEMANTIC-SHAPED"],
+                            pct=_pct1(shares["SEMANTIC-SHAPED"])),
+        WIT_DARK.format(n=counts["UNWITNESSABLE"],
+                        pct=_pct1(shares["UNWITNESSABLE"])),
+        WIT_NONDIR.format(n=counts["NON_DIRECTIVE"],
+                          pct=_pct1(shares["NON_DIRECTIVE"])),
+        WIT_BASES.format(directives=computed["n_directives"],
+                         lines=computed["n_lines"]),
+        WIT_LAST.format(pct=_pct1(computed["dark_share"])),
+        GATE_POINTER,
+        EPOCH_FOOTER.format(epoch=computed["epoch"], version=version),
+    ]
+    return "\n".join(lines) + "\n"
+
+
 def render_survival_report(computed: dict, *, repo_name: str, pin: str,
                            version: str) -> str:
     """computed: campanile.lineage.compute_survival()'s own return dict."""

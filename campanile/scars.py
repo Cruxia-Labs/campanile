@@ -124,3 +124,246 @@ def render(repo_name: str, cen: dict, full: bool = False) -> str:
                  "change arrived together. it is a reading of the record, "
                  "never a claim about causes or intent.")
     return "\n".join(lines) + "\n"
+
+
+# ============================================================== WS-R2.4 ==
+# --witnessability (D7): a deterministic taxonomy classifying every
+# DIRECTIVE line of a contract by how much the git record can check it.
+# Additive only — everything above this line is byte-identical to before
+# this workstream; existing `census`/`births`/`render`/`find_contracts`
+# outputs, tests, and CONTRACT_NAMES/PROHIB/MIN_RULE_LEN are untouched.
+#
+# Ports the frozen prereg_reconciliation_2026Q3 study's spirit
+# (telescope/reconcile_rules/TAXONOMY.md: UNWITNESSABLE / WITNESSABLE_CLEAN
+# / WITNESSABLE_SCOPED / SEMANTIC) with one deliberate fix, named in the
+# plan itself: a DIRECTIVE GATE runs FIRST, so a line that never gave an
+# instruction at all (a heading, a comment, plain reference prose) is
+# NON_DIRECTIVE rather than entering the frozen study's own disclosed "ND
+# over-capture" defect (that study's sampler treated every line matching
+# its own CHECKABLE regex as a rule candidate, no separate gate).
+#
+# THE METHOD (published here, per this workstream's own instruction):
+#
+#   DIRECTIVE_KEYWORDS_RE = r"\b(never|do not|don't|must|must not|always|
+#                               only|forbidden|required?)\b"  (case-insensitive)
+#
+#   ...OR the line starts with an imperative verb form: after stripping a
+#   leading list/markdown marker (-,*,>,#,digits,.,()) the first word is
+#   NOT one of a small closed set of common non-verb sentence openers
+#   (_IMPERATIVE_NON_VERB_OPENERS: articles, pronouns, forms of "to be", a
+#   handful of prepositions/conjunctions) and does NOT end in -ing/-ed/-s
+#   (present participle, past tense, and 3rd-person-singular present are
+#   none of them imperative mood). This is a coarse, DISCLOSED heuristic —
+#   no POS tagger exists in pure stdlib (law 11) — that only WIDENS the
+#   gate: it runs only after the keyword regex has already failed, so it
+#   can add a NON_DIRECTIVE->directive reading but never remove one the
+#   keyword regex already found. Known failure shapes: an irregular verb
+#   whose base form happens to look inflected already ("Read the docs
+#   first" — "Read" doesn't end in -s/-ed/-ing, so this correctly gates
+#   in; a rarer case like "Cut corners never" would gate in on "Cut" too,
+#   correctly) is handled fine; a capitalized non-verb noun opening a
+#   sentence outside the closed exclusion list ("Postconditions must
+#   hold...") is caught by the KEYWORD regex ("must") before the
+#   heuristic ever runs, so the two mechanisms cover each other's gaps in
+#   the common case.
+#
+# A line that passes the gate is classified, testing IN THIS ORDER (first
+# match wins):
+#
+#   CLEAN — contains a literal token of length >= 6 that appears verbatim
+#     as a quoted string, a backticked token, or a path-shaped token (a
+#     dotted filename such as "docs/SPEC.md" or "SPEC.md" — NOT a bare
+#     directory and NOT a glob, both of which are SCOPED's signal
+#     instead). A judgment call, logged (not a fresh STOP-AND-ASK: no
+#     protected file, isolated, one regex to change if reversed): a BARE,
+#     unquoted/unbacktick/non-path word — even a long, code-shaped one
+#     like "UNSAFE_CALL" — does NOT qualify as CLEAN on its own. Reasons:
+#     (1) the plan's own definition enumerates exactly three literal
+#     SHAPES ("a quoted string, backticked token, or path-shaped token")
+#     without an "e.g."/"such as" hedge, reading as exhaustive rather than
+#     illustrative; (2) a bare-length->=6-chars test would make SEMANTIC-
+#     SHAPED nearly empty for any ordinary English sentence (most
+#     substantive prose has SOME word over 6 letters that is not a code
+#     literal — "helpful", "quality", "consistent" — defeating the class's
+#     purpose); (3) the D16 fixture's own rule text was deliberately
+#     designed so its bare mention ("UNSAFE_CALL") is NOT the same string
+#     as the actual violation-detecting needle ("UNSAFE_CALL(") — WS-R2.3
+#     leans on this exact gap for its --from-scars contamination guard,
+#     which only makes sense if a bare in-prose mention is not itself
+#     treated as a ready-made compilable predicate.
+#   SCOPED — not CLEAN, but contains a path/glob scope marker: a token
+#     containing "*" (a glob), or a bare directory-shaped token ending in
+#     "/" (e.g. "tests/", "under src/").
+#   UNWITNESSABLE — not CLEAN, not SCOPED, and contains a process/order/
+#     timing word: r"\b(before|after|first|then|prior|once|when|while|
+#     during)\b" (case-insensitive) — the frozen taxonomy's own order
+#     test, deliberately tested AFTER CLEAN and SCOPED. The plan states
+#     this precedence explicitly for CLEAN ("a literal token makes the -S
+#     predicate compilable regardless of order words"); SCOPED is
+#     generalized here under the IDENTICAL reasoning — a scope-bound
+#     predicate is exactly as compilable as a clean one, order words
+#     notwithstanding — logged as an extension of the stated ruling, not
+#     a separate ambiguity (no absurd case surfaced on the fixture or in
+#     testing; if one turns up later, that is the STOP-AND-ASK, not this
+#     comment).
+#   SEMANTIC-SHAPED — everything else: a real directive with neither a
+#     literal core nor a declared scope.
+#
+# Precedence is therefore: NON_DIRECTIVE gate first; then CLEAN; then
+# SCOPED; then UNWITNESSABLE; else SEMANTIC-SHAPED.
+# ---------------------------------------------------------------------------
+
+DIRECTIVE_KEYWORDS_RE = re.compile(
+    r"\b(never|do not|don't|must|must not|always|only|forbidden|required?)\b",
+    re.I,
+)
+
+_IMPERATIVE_NON_VERB_OPENERS = frozenset({
+    "the", "a", "an", "this", "that", "these", "those", "it", "its",
+    "we", "you", "they", "he", "she", "i", "there", "here",
+    "one", "every", "each", "all", "some", "no", "none", "any",
+    "if", "when", "while", "before", "after", "since", "because",
+    "for", "in", "on", "at", "by", "with", "without", "from", "to", "of",
+    "is", "are", "was", "were", "be", "been", "being",
+})
+_LEADING_MARKER_RE = re.compile(r"^[\s\-*>#\d.()]+")
+_FIRST_WORD_RE = re.compile(r"[A-Za-z']+")
+# A markdown HEADING is a title/label, not a sentence — "# Contract" must
+# not register as an imperative just because "contract" also happens to
+# be a valid bare verb form. The keyword regex still applies normally to
+# headings (a heading literally reading "## Never do this" still gates
+# in) — only the fuzzy heuristic is disabled for them. Found empirically
+# while smoke-testing against the D16 fixture's own "# Contract" line,
+# not designed in from first principles — logged, not a STOP-AND-ASK
+# (isolated to this one heuristic function, no protected file, easily
+# reverted).
+_HEADING_RE = re.compile(r"^\s*#+\s")
+# "Before X, do Y" / "After X, never Z" / "When X, always Y": a leading
+# SUBORDINATE clause's own opener ("before"/"after"/...) is correctly
+# excluded from _IMPERATIVE_NON_VERB_OPENERS (it is genuinely not a verb)
+# — but checking ONLY the line's very first word then means the whole,
+# extremely common two-clause instruction pattern is invisible to the
+# heuristic, even though its MAIN clause ("do Y") is imperative. Skip
+# past a recognized leading clause (up through its comma) and test the
+# word that follows instead. Found the same way as the heading fix
+# above — empirically, via a hand-designed UNWITNESSABLE test case that
+# silently fell to NON_DIRECTIVE until this was added.
+_CLAUSE_LEAD_RE = re.compile(
+    r"^\s*(before|after|since|because|when|while|once|during|prior to)\b"
+    r"[^,]*,\s*", re.I,
+)
+
+
+def _starts_with_imperative_verb(line: str) -> bool:
+    if _HEADING_RE.match(line):
+        return False
+    stripped = _LEADING_MARKER_RE.sub("", line)
+    m = _CLAUSE_LEAD_RE.match(stripped)
+    if m:
+        stripped = stripped[m.end():]
+    m = _FIRST_WORD_RE.match(stripped)
+    if not m:
+        return False
+    word = m.group(0).lower()
+    if word in _IMPERATIVE_NON_VERB_OPENERS or len(word) < 3:
+        return False
+    if word.endswith("ing") or word.endswith("ed"):
+        return False
+    if word.endswith("s") and not word.endswith("ss"):
+        return False
+    return True
+
+
+def is_directive(line: str) -> bool:
+    """The DIRECTIVE GATE: keyword regex first, the imperative-verb
+    heuristic second (only ever widens, never narrows — see module
+    comment above)."""
+    if DIRECTIVE_KEYWORDS_RE.search(line):
+        return True
+    return _starts_with_imperative_verb(line)
+
+
+CLEAN, SCOPED, SEMANTIC, UNWITNESSABLE, NON_DIRECTIVE = (
+    "CLEAN", "SCOPED", "SEMANTIC-SHAPED", "UNWITNESSABLE", "NON_DIRECTIVE",
+)
+
+# Named per D19 (every rendered number carries its epoch) — a Builder-
+# defined tag, same pattern as lineage.EPOCH_V1_AUTHOR / efficacy.EPOCH /
+# agent_identity_v2.EPOCH: not part of APPENDIX V's literal constant
+# text (EPOCH_FOOTER's {epoch} slot is a generic template), just this
+# instrument's own methodology-versioning string.
+WITNESSABILITY_EPOCH = "witnessability_v1"
+
+_QUOTED_LITERAL_RE = re.compile(r"`([^`]{6,})`|\"([^\"]{6,})\"|'([^']{6,})'")
+_GLOB_RE = re.compile(r"[\w.-]*\*[\w./*-]*")
+_FILE_PATH_RE = re.compile(r"\b[\w-]+(?:/[\w-]+)*\.[A-Za-z0-9]{1,6}\b")
+_DIR_SCOPE_RE = re.compile(r"\b[\w.-]+/(?:[\w.-]+/)*")
+_ORDER_WORDS_RE = re.compile(
+    r"\b(before|after|first|then|prior|once|when|while|during)\b", re.I)
+
+
+def classify_directive_line(line: str) -> str:
+    """One line -> CLEAN / SCOPED / SEMANTIC-SHAPED / UNWITNESSABLE /
+    NON_DIRECTIVE. See the module comment above ("THE METHOD") for the
+    published regexes and the precedence order."""
+    if not is_directive(line):
+        return NON_DIRECTIVE
+
+    if _QUOTED_LITERAL_RE.search(line):
+        return CLEAN
+    m = _FILE_PATH_RE.search(line)
+    if m and not _GLOB_RE.search(m.group(0)) and len(m.group(0)) >= 6:
+        return CLEAN
+
+    if _GLOB_RE.search(line) or _DIR_SCOPE_RE.search(line):
+        return SCOPED
+
+    if _ORDER_WORDS_RE.search(line):
+        return UNWITNESSABLE
+
+    return SEMANTIC
+
+
+def witnessability(repo: str) -> dict:
+    """Classify every non-blank line of every contract file at HEAD.
+    Reads via `git show HEAD:<path>` (not the filesystem) — works on
+    bare clones and worktrees alike, matching find_contracts()'s own
+    convention. Line content is never stored beyond this function's own
+    return dict — counts and class names only travel further (law 9);
+    callers (cli.py, tests) must not print `records` to any persisted
+    artifact, matching the same containment discipline already applied
+    elsewhere in this module."""
+    classes = (CLEAN, SCOPED, SEMANTIC, UNWITNESSABLE, NON_DIRECTIVE)
+    counts = {c: 0 for c in classes}
+    n_lines = 0
+    records = []
+    for path in find_contracts(repo):
+        text = _git(repo, "show", f"HEAD:{path}")
+        for line in text.splitlines():
+            if not line.strip():
+                continue
+            n_lines += 1
+            cls = classify_directive_line(line)
+            counts[cls] += 1
+            records.append({"path": path, "class": cls})
+
+    n_directives = sum(counts[c] for c in classes if c != NON_DIRECTIVE)
+    dark_n = counts[UNWITNESSABLE]
+
+    def share(n):
+        return (n / n_lines) if n_lines else None
+
+    return {
+        "schema": "campanile-witnessability/v1",
+        "epoch": WITNESSABILITY_EPOCH,
+        "n_lines": n_lines,
+        "n_directives": n_directives,
+        "counts": counts,
+        "shares": {c: share(counts[c]) for c in classes},
+        "dark_share": share(dark_n),
+        "method": {
+            "directive_keywords": DIRECTIVE_KEYWORDS_RE.pattern,
+            "order_words": _ORDER_WORDS_RE.pattern,
+        },
+        "records": records,
+    }
