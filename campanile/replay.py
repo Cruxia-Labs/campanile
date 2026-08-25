@@ -86,8 +86,35 @@ class _FileDiff:
     rename_from: str | None = None
     rename_to: str | None = None
     is_binary: bool = False
+    # WS-R1.5 fix: the raw remainder of the "diff --git a/X b/Y" line and a
+    # "deleted file mode" marker — an EMPTY file's deletion emits no
+    # `--- `/`+++ ` lines at all (there is nothing to show), so the path
+    # must be recovered from the git line or the entry leaks forever.
+    git_line: str | None = None
+    deleted_file: bool = False
     # hunks as (old_start, old_count, new_count)
     hunks: list[tuple[int, int, int]] = field(default_factory=list)
+
+
+def _path_from_git_line(git_line: str) -> str | None:
+    """Recover the path from `a/X b/Y` when X == Y (deletions never rename).
+
+    The line is ambiguous for names containing " b/", so try every split
+    point and accept only a split whose two halves agree; anything else
+    returns None and the caller keeps the old (no-op) behavior.
+    """
+    if not git_line.startswith("a/"):
+        return None
+    found = None
+    i = git_line.find(" b/")
+    while i != -1:
+        a_part, b_part = git_line[2:i], git_line[i + 3:]
+        if a_part == b_part:
+            if found is not None and found != a_part:
+                return None  # genuinely ambiguous — refuse to guess
+            found = a_part
+        i = git_line.find(" b/", i + 1)
+    return found
 
 
 def first_parent_chain(repo: str, pin: str) -> list[str]:
@@ -107,6 +134,16 @@ def _apply_file_diff(state: CustodyState, fd: _FileDiff, aid: int,
 
     old = fd.rename_from if fd.rename_from is not None else fd.old_path
     new = fd.rename_to if fd.rename_to is not None else fd.new_path
+
+    # WS-R1.5 fix (mechanism B): an EMPTY file's deletion carries a
+    # "deleted file mode" header but NO `--- `/`+++ ` lines, so old and new
+    # are both None here and the entry would never be popped. Recover the
+    # path from the diff --git line (deletions never rename, so a == b) and
+    # run the normal deletion below. Mode-only diffs also arrive path-less
+    # but without the deleted_file marker — they stay a no-op, as before.
+    if (old is None and new is None and fd.deleted_file
+            and fd.git_line is not None):
+        old = _path_from_git_line(fd.git_line)
 
     # a rename moves custody and the ever-author set with the file
     if old is not None and new is not None and old != new:
@@ -280,8 +317,12 @@ def replay_from_lines(byte_lines, on_commit, on_hunk=None,
         if line.startswith("diff --git "):
             flush_file()
             fd = _FileDiff()
+            fd.git_line = line[len("diff --git "):]
             continue
         if fd is None:
+            continue
+        if line.startswith("deleted file mode "):
+            fd.deleted_file = True
             continue
         m = _HUNK_RE.match(line)
         if m:
@@ -296,10 +337,19 @@ def replay_from_lines(byte_lines, on_commit, on_hunk=None,
         elif line.startswith("rename to "):
             fd.rename_to = line[len("rename to "):]
         elif line.startswith("--- "):
+            # WS-R1.5 fix (mechanism A): git terminates the header path with
+            # a single tab when the name contains a space (the POSIX diff
+            # convention); a name genuinely containing a control character is
+            # C-quoted by git even under core.quotepath=false, so stripping
+            # exactly one trailing tab can never eat a real filename byte.
             p = line[4:]
+            if p.endswith("\t"):
+                p = p[:-1]
             fd.old_path = None if p == "/dev/null" else _strip_prefix(p, "a/")
         elif line.startswith("+++ "):
             p = line[4:]
+            if p.endswith("\t"):
+                p = p[:-1]
             fd.new_path = None if p == "/dev/null" else _strip_prefix(p, "b/")
         else:
             m = _BINARY_RE.match(line)
