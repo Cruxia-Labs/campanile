@@ -227,6 +227,37 @@ changes. Study, table, digests, and the walker's documented git trap:
 a fact about commits, never a claim about causes, minds, or fault."""
 
 
+# R2.5's README section (Architect-drafted 2026-08-25, APPENDIX V). Copied
+# VERBATIM per the no-essays law — wording changes are STOP-AND-ASK, not a
+# Builder's call. Wired into render_readme() beside SCARS_README (same
+# triple-quoted markdown-block shape, own `## ` heading, direct
+# interpolation into the README f-string — unlike the compact single-line
+# R2 vocabulary constants below, which feed OTHER renderers instead).
+OBSERVATORY_README = """\
+## The observatory readouts
+
+Four readouts replay a repository's own record. Nothing leaves your machine.
+
+- `campanile repair <repo>` — how often later commits replace agent-held
+  lines, age-matched against human-held lines (Mantel-Haenszel across age
+  deciles). Repair burden counts replacement; intent is never claimed.
+- `campanile survival <repo>` — Kaplan-Meier lifetime curves per author
+  class. Lines alive at the pin are censored, never dropped.
+- `campanile efficacy <repo> --rule <literal> --born <date>` — a rule's
+  birth as a dated intervention: matching events per 30 days before and
+  after, normalized by repo activity, with a placebo needle beside it.
+  A rate change co-occurring with a rule's birth is a fact about dates,
+  never a claim about causes.
+- `campanile scars --witnessability <repo>` — how much of a contract the
+  record can check at all, class by class, ending at the share no
+  retrospective instrument reaches.
+
+Every readout prints its computation bases, carries its identity epoch, and
+renders classes and shares — never names. Classification is a reading of
+the record, never an identity claim.
+"""
+
+
 def render_readme() -> str:
     from campanile.vector import WHAT_THIS_IS, WHAT_THIS_IS_NOT
     return f"""# {TOOL}
@@ -275,6 +306,7 @@ Every inversion event carries its meaning in-schema:
 
 {SCARS_README}
 
+{OBSERVATORY_README}
 ## If someone files campanile output against your project
 
 {FAQ_HAND_LINE}

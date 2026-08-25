@@ -82,6 +82,12 @@ APPENDIX_V_CONSTANT_NAMES = (
     "WIT_NONDIR", "WIT_BASES", "WIT_LAST",
     "EPOCH_FOOTER", "DELEGATED_SHARE", "TRAILER_ONLY_SHARE",
     "PCTL_LINE", "PCTL_ABSENT", "GATE_POINTER", "NO_AGENT_LINES",
+    # WS-R2.5 addition: OBSERVATORY_README is Appendix V material too (the
+    # plan's "R2.5's README section" sits inside the same APPENDIX V
+    # heading as everything above) — swept here for the same reason, not
+    # named explicitly by WS-R2.5's own item list. No `{}` placeholders,
+    # so it needs no entry in _DUMMY; `.format()` is a no-op on it.
+    "OBSERVATORY_README",
 )
 
 # One dummy value per placeholder name used anywhere across APPENDIX V —
@@ -148,9 +154,9 @@ def test_wit_clean_now_passes_the_fence_per_the_architect_ruling():
 
 def test_appendix_v_constants_cover_every_new_banned_word_scan():
     """Belt-and-suspenders: confirm the parametrized sweep above actually
-    exercises all 29 constants, zero exceptions (a typo in
+    exercises all 30 constants, zero exceptions (a typo in
     APPENDIX_V_CONSTANT_NAMES that silently dropped one would otherwise
     go unnoticed)."""
-    assert len(APPENDIX_V_CONSTANT_NAMES) == 29
-    assert len(set(APPENDIX_V_CONSTANT_NAMES)) == 29
-    assert len(set(APPENDIX_V_CONSTANT_NAMES) - KNOWN_FENCE_EXCEPTIONS) == 29
+    assert len(APPENDIX_V_CONSTANT_NAMES) == 30
+    assert len(set(APPENDIX_V_CONSTANT_NAMES)) == 30
+    assert len(set(APPENDIX_V_CONSTANT_NAMES) - KNOWN_FENCE_EXCEPTIONS) == 30

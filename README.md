@@ -65,6 +65,28 @@ changes. Study, table, digests, and the walker's documented git trap:
 [docs/scars/SCAR_CENSUS.md](docs/scars/SCAR_CENSUS.md). Co-committed is
 a fact about commits, never a claim about causes, minds, or fault.
 
+## The observatory readouts
+
+Four readouts replay a repository's own record. Nothing leaves your machine.
+
+- `campanile repair <repo>` — how often later commits replace agent-held
+  lines, age-matched against human-held lines (Mantel-Haenszel across age
+  deciles). Repair burden counts replacement; intent is never claimed.
+- `campanile survival <repo>` — Kaplan-Meier lifetime curves per author
+  class. Lines alive at the pin are censored, never dropped.
+- `campanile efficacy <repo> --rule <literal> --born <date>` — a rule's
+  birth as a dated intervention: matching events per 30 days before and
+  after, normalized by repo activity, with a placebo needle beside it.
+  A rate change co-occurring with a rule's birth is a fact about dates,
+  never a claim about causes.
+- `campanile scars --witnessability <repo>` — how much of a contract the
+  record can check at all, class by class, ending at the share no
+  retrospective instrument reaches.
+
+Every readout prints its computation bases, carries its identity epoch, and
+renders classes and shares — never names. Classification is a reading of
+the record, never an identity claim.
+
 ## If someone files campanile output against your project
 
 A campanile match is a structural measurement with a published base rate, never evidence of wrongdoing. The same shape appears in healthy, famous projects at the rates above; the usual cause is ordinary succession — someone takes over the tests while the founder keeps the whole. Reports speak in roles, and this project never publishes a named per-repository result — aggregates and sealed receipts only; whether a repository tells its own custody story is its maintainer's choice. If this section was linked at you, the number being cited asks a question about succession; it does not answer one about intent.
