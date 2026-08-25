@@ -202,6 +202,31 @@ ENVELOPE_LINE = (
     "project included — can edit it.")
 
 
+
+SCARS_README = """## The scar census
+
+**Scar tissue (n): the fraction of an agent contract's prohibitions born
+in the same commit as code changes.**
+
+Agent contracts (`AGENTS.md`, `CLAUDE.md`, `.cursorrules`, `GEMINI.md`)
+are standing orders to AI coding agents, published with full revision
+history. `campanile scars` replays that history and dates every
+prohibition's birth — and reports whether the commandment arrived in the
+same commit as the code it answers.
+
+```bash
+uvx campanile scars .          # counts and dates
+uvx campanile scars . --rules  # every commandment with its birth date
+```
+
+Sealed result over 15 flagship contracts (predictions staked and
+timestamped before any candidate was read; misses printed with hits):
+243 of 374 prohibitions — 65% — were born in the same commit as code
+changes. Study, table, digests, and the walker's documented git trap:
+[docs/scars/SCAR_CENSUS.md](docs/scars/SCAR_CENSUS.md). Co-committed is
+a fact about commits, never a claim about causes, minds, or fault."""
+
+
 def render_readme() -> str:
     from campanile.vector import WHAT_THIS_IS, WHAT_THIS_IS_NOT
     return f"""# {TOOL}
@@ -247,6 +272,8 @@ Every inversion event carries its meaning in-schema:
 - what this is not: {WHAT_THIS_IS_NOT}
 
 {AGENT_READOUT_README}
+
+{SCARS_README}
 
 ## If someone files campanile output against your project
 

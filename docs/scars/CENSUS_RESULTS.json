@@ -1,0 +1,629 @@
+{
+ "repos": [
+  {
+   "repo": "facebook/react",
+   "status": "OK",
+   "contracts": [
+    {
+     "path": "CLAUDE.md",
+     "births": 0,
+     "classes": {}
+    }
+   ]
+  },
+  {
+   "repo": "sveltejs/svelte",
+   "status": "OK",
+   "contracts": [
+    {
+     "path": "AGENTS.md",
+     "births": 1,
+     "classes": {
+      "UNTRACED": 1
+     }
+    }
+   ]
+  },
+  {
+   "repo": "angular/angular",
+   "status": "OK",
+   "contracts": [
+    {
+     "path": "AGENTS.md",
+     "births": 2,
+     "classes": {
+      "UNTRACED": 2
+     }
+    }
+   ]
+  },
+  {
+   "repo": "vuejs/core",
+   "status": "NO_CONTRACT",
+   "contracts": []
+  },
+  {
+   "repo": "nodejs/node",
+   "status": "OK",
+   "contracts": [
+    {
+     "path": "AGENTS.md",
+     "births": 2,
+     "classes": {
+      "SAME_COMMIT_CODE_CHANGE": 2
+     }
+    }
+   ]
+  },
+  {
+   "repo": "python/cpython",
+   "status": "NO_CONTRACT",
+   "contracts": []
+  },
+  {
+   "repo": "pytorch/pytorch",
+   "status": "OK",
+   "contracts": [
+    {
+     "path": "AGENTS.md",
+     "births": 6,
+     "classes": {
+      "SAME_COMMIT_CODE_CHANGE": 5,
+      "UNTRACED": 1
+     }
+    },
+    {
+     "path": "CLAUDE.md",
+     "births": 27,
+     "classes": {
+      "UNTRACED": 20,
+      "SAME_COMMIT_CODE_CHANGE": 7
+     }
+    }
+   ]
+  },
+  {
+   "repo": "pandas-dev/pandas",
+   "status": "OK",
+   "contracts": [
+    {
+     "path": "AGENTS.md",
+     "births": 3,
+     "classes": {
+      "SAME_COMMIT_CODE_CHANGE": 3
+     }
+    }
+   ]
+  },
+  {
+   "repo": "tailwindlabs/tailwindcss",
+   "status": "NO_CONTRACT",
+   "contracts": []
+  },
+  {
+   "repo": "prisma/prisma",
+   "status": "OK",
+   "contracts": [
+    {
+     "path": "AGENTS.md",
+     "births": 29,
+     "classes": {
+      "SAME_COMMIT_CODE_CHANGE": 28,
+      "UNTRACED": 1
+     }
+    },
+    {
+     "path": "CLAUDE.md",
+     "births": 0,
+     "classes": {}
+    },
+    {
+     "path": ".cursorrules",
+     "births": 0,
+     "classes": {}
+    }
+   ]
+  },
+  {
+   "repo": "supabase/supabase",
+   "status": "NO_CONTRACT",
+   "contracts": []
+  },
+  {
+   "repo": "grafana/grafana",
+   "status": "OK",
+   "contracts": [
+    {
+     "path": "AGENTS.md",
+     "births": 3,
+     "classes": {
+      "SAME_COMMIT_CODE_CHANGE": 3
+     }
+    },
+    {
+     "path": "CLAUDE.md",
+     "births": 0,
+     "classes": {}
+    }
+   ]
+  },
+  {
+   "repo": "apache/airflow",
+   "status": "OK",
+   "contracts": [
+    {
+     "path": "AGENTS.md",
+     "births": 38,
+     "classes": {
+      "SAME_COMMIT_CODE_CHANGE": 22,
+      "UNTRACED": 13,
+      "PRIOR_COMMIT_KEYWORD3": 3
+     }
+    },
+    {
+     "path": "CLAUDE.md",
+     "births": 0,
+     "classes": {}
+    }
+   ]
+  },
+  {
+   "repo": "home-assistant/core",
+   "status": "OK",
+   "contracts": [
+    {
+     "path": "AGENTS.md",
+     "births": 26,
+     "classes": {
+      "UNTRACED": 13,
+      "PRIOR_COMMIT_KEYWORD3": 1,
+      "SAME_COMMIT_CODE_CHANGE": 12
+     }
+    },
+    {
+     "path": "CLAUDE.md",
+     "births": 0,
+     "classes": {}
+    }
+   ]
+  },
+  {
+   "repo": "godotengine/godot",
+   "status": "NO_CONTRACT",
+   "contracts": []
+  },
+  {
+   "repo": "ghostty-org/ghostty",
+   "status": "OK",
+   "contracts": [
+    {
+     "path": "AGENTS.md",
+     "births": 6,
+     "classes": {
+      "UNTRACED": 1,
+      "SAME_COMMIT_CODE_CHANGE": 5
+     }
+    },
+    {
+     "path": "CLAUDE.md",
+     "births": 0,
+     "classes": {}
+    }
+   ]
+  },
+  {
+   "repo": "zed-industries/zed",
+   "status": "OK",
+   "contracts": [
+    {
+     "path": "AGENTS.md",
+     "births": 0,
+     "classes": {}
+    },
+    {
+     "path": "CLAUDE.md",
+     "births": 0,
+     "classes": {}
+    },
+    {
+     "path": ".cursorrules",
+     "births": 0,
+     "classes": {}
+    },
+    {
+     "path": "GEMINI.md",
+     "births": 0,
+     "classes": {}
+    }
+   ]
+  },
+  {
+   "repo": "helix-editor/helix",
+   "status": "NO_CONTRACT",
+   "contracts": []
+  },
+  {
+   "repo": "tauri-apps/tauri",
+   "status": "NO_CONTRACT",
+   "contracts": []
+  },
+  {
+   "repo": "electron/electron",
+   "status": "OK",
+   "contracts": [
+    {
+     "path": "CLAUDE.md",
+     "births": 3,
+     "classes": {
+      "SAME_COMMIT_CODE_CHANGE": 3
+     }
+    }
+   ]
+  },
+  {
+   "repo": "expo/expo",
+   "status": "OK",
+   "contracts": [
+    {
+     "path": "AGENTS.md",
+     "births": 1,
+     "classes": {
+      "SAME_COMMIT_CODE_CHANGE": 1
+     }
+    }
+   ]
+  },
+  {
+   "repo": "withastro/astro",
+   "status": "OK",
+   "contracts": [
+    {
+     "path": "AGENTS.md",
+     "births": 17,
+     "classes": {
+      "SAME_COMMIT_CODE_CHANGE": 11,
+      "UNTRACED": 6
+     }
+    }
+   ]
+  },
+  {
+   "repo": "nuxt/nuxt",
+   "status": "OK",
+   "contracts": [
+    {
+     "path": "AGENTS.md",
+     "births": 1,
+     "classes": {
+      "UNTRACED": 1
+     }
+    },
+    {
+     "path": "CLAUDE.md",
+     "births": 0,
+     "classes": {}
+    }
+   ]
+  },
+  {
+   "repo": "strapi/strapi",
+   "status": "OK",
+   "contracts": [
+    {
+     "path": "AGENTS.md",
+     "births": 12,
+     "classes": {
+      "UNTRACED": 9,
+      "PRIOR_COMMIT_KEYWORD3": 1,
+      "SAME_COMMIT_CODE_CHANGE": 2
+     }
+    },
+    {
+     "path": "CLAUDE.md",
+     "births": 0,
+     "classes": {}
+    }
+   ]
+  },
+  {
+   "repo": "n8n-io/n8n",
+   "status": "OK",
+   "contracts": [
+    {
+     "path": "AGENTS.md",
+     "births": 18,
+     "classes": {
+      "SAME_COMMIT_CODE_CHANGE": 13,
+      "UNTRACED": 5
+     }
+    },
+    {
+     "path": "CLAUDE.md",
+     "births": 3,
+     "classes": {
+      "SAME_COMMIT_CODE_CHANGE": 3
+     }
+    }
+   ]
+  },
+  {
+   "repo": "posthog/posthog",
+   "status": "OK",
+   "contracts": [
+    {
+     "path": "AGENTS.md",
+     "births": 60,
+     "classes": {
+      "SAME_COMMIT_CODE_CHANGE": 42,
+      "UNTRACED": 11,
+      "PRIOR_COMMIT_KEYWORD3": 7
+     }
+    },
+    {
+     "path": "CLAUDE.md",
+     "births": 5,
+     "classes": {
+      "UNTRACED": 4,
+      "SAME_COMMIT_CODE_CHANGE": 1
+     }
+    },
+    {
+     "path": ".cursorrules",
+     "births": 4,
+     "classes": {
+      "SAME_COMMIT_CODE_CHANGE": 2,
+      "UNTRACED": 2
+     }
+    }
+   ]
+  },
+  {
+   "repo": "calcom/cal.com",
+   "status": "OK",
+   "contracts": [
+    {
+     "path": "AGENTS.md",
+     "births": 11,
+     "classes": {
+      "SAME_COMMIT_CODE_CHANGE": 10,
+      "PRIOR_COMMIT_KEYWORD3": 1
+     }
+    },
+    {
+     "path": "CLAUDE.md",
+     "births": 0,
+     "classes": {}
+    }
+   ]
+  },
+  {
+   "repo": "twentyhq/twenty",
+   "status": "OK",
+   "contracts": [
+    {
+     "path": "AGENTS.md",
+     "births": 0,
+     "classes": {}
+    },
+    {
+     "path": "CLAUDE.md",
+     "births": 8,
+     "classes": {
+      "SAME_COMMIT_CODE_CHANGE": 4,
+      "PRIOR_COMMIT_KEYWORD3": 1,
+      "UNTRACED": 3
+     }
+    },
+    {
+     "path": ".cursorrules",
+     "births": 3,
+     "classes": {
+      "SAME_COMMIT_CODE_CHANGE": 3
+     }
+    }
+   ]
+  },
+  {
+   "repo": "vllm-project/vllm",
+   "status": "OK",
+   "contracts": [
+    {
+     "path": "AGENTS.md",
+     "births": 7,
+     "classes": {
+      "SAME_COMMIT_CODE_CHANGE": 6,
+      "UNTRACED": 1
+     }
+    },
+    {
+     "path": "CLAUDE.md",
+     "births": 0,
+     "classes": {}
+    }
+   ]
+  },
+  {
+   "repo": "BerriAI/litellm",
+   "status": "OK",
+   "contracts": [
+    {
+     "path": "AGENTS.md",
+     "births": 9,
+     "classes": {
+      "SAME_COMMIT_CODE_CHANGE": 6,
+      "UNTRACED": 2,
+      "PRIOR_COMMIT_KEYWORD3": 1
+     }
+    },
+    {
+     "path": "CLAUDE.md",
+     "births": 61,
+     "classes": {
+      "SAME_COMMIT_CODE_CHANGE": 39,
+      "UNTRACED": 17,
+      "PRIOR_COMMIT_KEYWORD3": 5
+     }
+    },
+    {
+     "path": "GEMINI.md",
+     "births": 0,
+     "classes": {}
+    }
+   ]
+  },
+  {
+   "repo": "openai/openai-python",
+   "status": "OK",
+   "contracts": [
+    {
+     "path": "AGENTS.md",
+     "births": 11,
+     "classes": {
+      "SAME_COMMIT_CODE_CHANGE": 11
+     }
+    }
+   ]
+  },
+  {
+   "repo": "anthropics/anthropic-sdk-python",
+   "status": "NO_CONTRACT",
+   "contracts": []
+  },
+  {
+   "repo": "google-gemini/gemini-cli",
+   "status": "OK",
+   "contracts": [
+    {
+     "path": "GEMINI.md",
+     "births": 21,
+     "classes": {
+      "UNTRACED": 9,
+      "PRIOR_COMMIT_KEYWORD3": 2,
+      "SAME_COMMIT_CODE_CHANGE": 10
+     }
+    }
+   ]
+  },
+  {
+   "repo": "microsoft/playwright",
+   "status": "OK",
+   "contracts": [
+    {
+     "path": "CLAUDE.md",
+     "births": 10,
+     "classes": {
+      "SAME_COMMIT_CODE_CHANGE": 9,
+      "PRIOR_COMMIT_KEYWORD3": 1
+     }
+    }
+   ]
+  },
+  {
+   "repo": "microsoft/TypeScript",
+   "status": "OK",
+   "contracts": [
+    {
+     "path": "AGENTS.md",
+     "births": 1,
+     "classes": {
+      "SAME_COMMIT_CODE_CHANGE": 1
+     }
+    },
+    {
+     "path": "CLAUDE.md",
+     "births": 0,
+     "classes": {}
+    }
+   ]
+  },
+  {
+   "repo": "sst/opencode",
+   "status": "OK",
+   "contracts": [
+    {
+     "path": "AGENTS.md",
+     "births": 20,
+     "classes": {
+      "UNTRACED": 5,
+      "SAME_COMMIT_CODE_CHANGE": 14,
+      "BORN_IN_REVERT": 1
+     }
+    }
+   ]
+  },
+  {
+   "repo": "charmbracelet/crush",
+   "status": "OK",
+   "contracts": [
+    {
+     "path": "AGENTS.md",
+     "births": 1,
+     "classes": {
+      "SAME_COMMIT_CODE_CHANGE": 1
+     }
+    }
+   ]
+  },
+  {
+   "repo": "continuedev/continue",
+   "status": "OK",
+   "contracts": [
+    {
+     "path": "AGENTS.md",
+     "births": 0,
+     "classes": {}
+    },
+    {
+     "path": "CLAUDE.md",
+     "births": 0,
+     "classes": {}
+    }
+   ]
+  },
+  {
+   "repo": "RooCodeInc/Roo-Code",
+   "status": "OK",
+   "contracts": [
+    {
+     "path": "AGENTS.md",
+     "births": 0,
+     "classes": {}
+    }
+   ]
+  },
+  {
+   "repo": "QwenLM/qwen-code",
+   "status": "OK",
+   "contracts": [
+    {
+     "path": "AGENTS.md",
+     "births": 13,
+     "classes": {
+      "SAME_COMMIT_CODE_CHANGE": 12,
+      "UNTRACED": 1
+     }
+    },
+    {
+     "path": "CLAUDE.md",
+     "births": 0,
+     "classes": {}
+    },
+    {
+     "path": "GEMINI.md",
+     "births": 8,
+     "classes": {
+      "UNTRACED": 6,
+      "PRIOR_COMMIT_KEYWORD3": 2
+     }
+    }
+   ]
+  }
+ ],
+ "totals": {
+  "qualifying_contracts": 15,
+  "births": 374,
+  "same_commit_or_revert": 243,
+  "pooled_fraction": 0.6497,
+  "verdict": "SUPPORTED"
+ }
+}

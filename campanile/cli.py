@@ -151,6 +151,18 @@ def _agent_shares(repo: Path, result: dict) -> dict:
                           for c, d in final.class_author.items()}}
 
 
+def cmd_scars(args) -> int:
+    from campanile.scars import census, render
+    repo = Path(args.path).resolve()
+    cen = census(str(repo))
+    if args.json:
+        Path(args.json).write_text(
+            json.dumps(cen, indent=1, sort_keys=True) + "\n",
+            encoding="utf-8")
+    print(render(repo.name, cen, full=args.rules), end="")
+    return 0
+
+
 def cmd_verify(args) -> int:
     p = Path(args.path)
     doc = json.loads(p.read_text(encoding="utf-8"))
@@ -221,6 +233,13 @@ def main(argv=None) -> int:
     p.add_argument("--personas", action="store_true",
                    help="print recorded author strings instead of roles")
     p.set_defaults(fn=cmd_scan)
+    p = sub.add_parser("scars",
+                       help="birth record of the repo's agent contracts")
+    p.add_argument("path", nargs="?", default=".")
+    p.add_argument("--rules", action="store_true",
+                   help="print each rule line with its birth date")
+    p.add_argument("--json", metavar="FILE", help="also write the census JSON")
+    p.set_defaults(fn=cmd_scars)
     p = sub.add_parser("verify", help="verify a receipt, vector, or manifest")
     p.add_argument("path")
     p.set_defaults(fn=cmd_verify)

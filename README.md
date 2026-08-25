@@ -42,6 +42,29 @@ Every inversion event carries its meaning in-schema:
 
 Every scan ends with the agent-held custody readout: the share of surviving lines held by identities presenting as AI coding agents versus non-generative automation — shares only, no names. Classification reads the record; it never makes an identity claim, and a person named Claude or Devin never classifies as software.
 
+## The scar census
+
+**Scar tissue (n): the fraction of an agent contract's prohibitions born
+in the same commit as code changes.**
+
+Agent contracts (`AGENTS.md`, `CLAUDE.md`, `.cursorrules`, `GEMINI.md`)
+are standing orders to AI coding agents, published with full revision
+history. `campanile scars` replays that history and dates every
+prohibition's birth — and reports whether the commandment arrived in the
+same commit as the code it answers.
+
+```bash
+uvx campanile scars .          # counts and dates
+uvx campanile scars . --rules  # every commandment with its birth date
+```
+
+Sealed result over 15 flagship contracts (predictions staked and
+timestamped before any candidate was read; misses printed with hits):
+243 of 374 prohibitions — 65% — were born in the same commit as code
+changes. Study, table, digests, and the walker's documented git trap:
+[docs/scars/SCAR_CENSUS.md](docs/scars/SCAR_CENSUS.md). Co-committed is
+a fact about commits, never a claim about causes, minds, or fault.
+
 ## If someone files campanile output against your project
 
 A campanile match is a structural measurement with a published base rate, never evidence of wrongdoing. The same shape appears in healthy, famous projects at the rates above; the usual cause is ordinary succession — someone takes over the tests while the founder keeps the whole. Reports speak in roles, and this project never publishes a named per-repository result — aggregates and sealed receipts only; whether a repository tells its own custody story is its maintainer's choice. If this section was linked at you, the number being cited asks a question about succession; it does not answer one about intent.

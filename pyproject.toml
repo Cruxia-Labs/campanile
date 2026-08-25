@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "campanile"
-version = "1.0.0"
+version = "1.1.0"
 description = "Replay a repository's git history offline and report its line-custody structure — which author strings held which file classes, and when that shifted."
 readme = "README.md"
 license = {text = "Apache-2.0"}
