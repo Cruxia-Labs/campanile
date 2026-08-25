@@ -1,0 +1,9 @@
+{
+  "algorithm": "ed25519",
+  "created_at": "2026-08-25T17:25:50.838646Z",
+  "fingerprint": "64bf2d20ab2655de",
+  "genesis_fingerprint": "64bf2d20ab2655de",
+  "key_tier": "repo",
+  "note": "Public half of this repo's operator key. Commit this file. It is what a reader pins to check that one operator wrote this repo's whole record. The private half is .sagrada/operator_key and must never be committed.",
+  "public_key": "f-feoCYrzc-JmRpjZGHenlB7CtPOr-d-G6NmsS8nAYc"
+}
