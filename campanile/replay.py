@@ -6,6 +6,12 @@ Only hunk headers are read for attribution — content lines are consumed by
 count and never inspected, so custody is pure arithmetic over the recorded
 diffs. Attribution is the commit author string, verbatim (§4.2); merges diff
 against the first parent and attribute to the merge author (§4.3).
+
+Alongside custody, the replay always maintains WHEN each surviving line was
+born (CustodyState.births) and can optionally emit a per-hunk observer
+event stream (the `on_hunk` parameter of replay()/replay_from_lines()) —
+the WS-R1.2 seam, D1. Both are additive: they never change state.text,
+state.binary, or state.authors, so custody output is unchanged.
 """
 
 from __future__ import annotations
@@ -50,9 +56,14 @@ class Commit:
 
 @dataclass
 class CustodyState:
-    """text: path -> list of author ids (one per line); binary: path -> author id."""
+    """text: path -> list of author ids (one per line); binary: path -> author id.
+    births: path -> list of first-parent commit indices, one per line of
+    text[path], same length and same order at all times (WS-R1.2, D1) —
+    every site in _apply_file_diff that mutates text is mirrored for
+    births. Always maintained, never gated behind a flag."""
 
     text: dict[str, list[int]] = field(default_factory=dict)
+    births: dict[str, list[int]] = field(default_factory=dict)
     binary: dict[str, int] = field(default_factory=dict)
     authors: list[str] = field(default_factory=list)
     _author_ids: dict[str, int] = field(default_factory=dict)
@@ -87,7 +98,13 @@ def merge_shas(repo: str, pin: str) -> list[str]:
     return _git(repo, "rev-list", "--first-parent", "--merges", pin).split()
 
 
-def _apply_file_diff(state: CustodyState, fd: _FileDiff, aid: int) -> None:
+def _apply_file_diff(state: CustodyState, fd: _FileDiff, aid: int,
+                     commit_index: int, on_hunk) -> None:
+    def _emit(path: str, killed: list[int], born: int) -> None:
+        if on_hunk is not None:
+            on_hunk({"commit_index": commit_index, "path": path,
+                    "killed": killed, "born": born})
+
     old = fd.rename_from if fd.rename_from is not None else fd.old_path
     new = fd.rename_to if fd.rename_to is not None else fd.new_path
 
@@ -95,6 +112,8 @@ def _apply_file_diff(state: CustodyState, fd: _FileDiff, aid: int) -> None:
     if old is not None and new is not None and old != new:
         if old in state.text:
             state.text[new] = state.text.pop(old)
+        if old in state.births:
+            state.births[new] = state.births.pop(old)
         if old in state.binary:
             state.binary[new] = state.binary.pop(old)
         if old in state.ever_authors:
@@ -111,48 +130,72 @@ def _apply_file_diff(state: CustodyState, fd: _FileDiff, aid: int) -> None:
             state.ever_authors.pop(old, None)
         else:
             state.text.pop(target, None)  # text->binary type change
+            killed_births = state.births.pop(target, None)
             state.binary[target] = aid
+            if killed_births is not None:
+                _emit(target, list(killed_births), 0)
         return
 
     if new is None:  # deleted text file
         state.text.pop(old, None)
+        killed_births = state.births.pop(old, None)
         state.ever_authors.pop(old, None)
+        if killed_births is not None:
+            _emit(old, list(killed_births), 0)
         return
 
     if not fd.hunks:
         # pure rename or mode-only change: no content delta, so custody is
         # whatever it already was — a binary file MUST stay binary (a pure
         # rename of a binary emits no "Binary files" marker, so is_binary is
-        # False here and falling through would corrupt its custody); only a
-        # genuinely new empty file gains an (empty) text entry
+        # False here and falling through would corrupt its custody).
+        # STALE-COMMENT FIX (WS-R1.2, comment-only, behavior unchanged): a
+        # brand-new empty file is invisible to this function — it carries
+        # no `--- `/`+++ ` lines, so `target` resolves to None and
+        # _apply_file_diff returns above, long before this branch runs.
+        # The entry below is for a target that arrives HERE with no prior
+        # custody at all — e.g. a rename of a path that was itself never
+        # registered (a previously-invisible empty file being renamed): it
+        # records that the path now exists, still with zero lines. Zero
+        # lines means zero births too — neither a birth nor a death (D2).
         if target not in state.text and target not in state.binary:
             state.text[target] = []
+            state.births[target] = []
         return
 
     lines = state.text.get(target)
+    births_lines = state.births.get(target)
     if lines is None:
         state.binary.pop(target, None)  # binary->text type change
         lines = []
+        births_lines = []
     offset = 0
     for old_start, old_count, new_count in fd.hunks:
         if old_count > 0:
             start = old_start - 1 + offset
+            killed = births_lines[start : start + old_count]
             lines[start : start + old_count] = [aid] * new_count
+            births_lines[start : start + old_count] = [commit_index] * new_count
         else:
             # unified-diff convention: zero old_count inserts AFTER old_start
             start = old_start + offset
+            killed = []
             lines[start:start] = [aid] * new_count
+            births_lines[start:start] = [commit_index] * new_count
         offset += new_count - old_count
+        _emit(target, killed, new_count)
     state.text[target] = lines
+    state.births[target] = births_lines
 
 
 def _strip_prefix(path: str, prefix: str) -> str:
     return path[2:] if path.startswith(prefix) else path
 
 
-def replay(repo: str, pin: str, on_commit) -> CustodyState:
+def replay(repo: str, pin: str, on_commit, on_hunk=None) -> CustodyState:
     """Stream the chain; after applying each commit, call on_commit(index, commit,
-    touched_paths, state). Returns the final state."""
+    touched_paths, state). If on_hunk is given, call it once per applied hunk
+    (WS-R1.2, D1) — see replay_from_lines. Returns the final state."""
     proc = subprocess.Popen(
         [
             "git", *GIT_PINS, "-C", repo, "log", "--first-parent", "--reverse",
@@ -162,14 +205,14 @@ def replay(repo: str, pin: str, on_commit) -> CustodyState:
         stdout=subprocess.PIPE,
     )
     assert proc.stdout is not None
-    state = replay_from_lines(proc.stdout, on_commit)
+    state = replay_from_lines(proc.stdout, on_commit, on_hunk)
     ret = proc.wait()
     if ret != 0:
         raise RuntimeError(f"git log exited {ret}")
     return state
 
 
-def replay_from_lines(byte_lines, on_commit,
+def replay_from_lines(byte_lines, on_commit, on_hunk=None,
                       structural_only: bool = False) -> CustodyState:
     """The frozen parse loop, fed by any iterable of raw byte lines.
 
@@ -178,6 +221,17 @@ def replay_from_lines(byte_lines, on_commit,
     stream. With structural_only=True the hunk content lines are absent
     from the stream, so the skip counter is never armed — that one
     guarded line is the entire behavioural delta of the re-host.
+
+    on_hunk (WS-R1.2, D1, optional): called once per applied hunk with a
+    single event dict {"commit_index": int, "path": str, "killed": [int,
+    ...], "born": int}. "killed" is a flat list, one entry per killed
+    line, each the birth commit-index of that line (not grouped). Also
+    fires once for a whole-file deletion and once for a text->binary
+    transition (killed = every surviving line's birth index, born=0).
+    Never carries author strings — the killer's identity is derivable by
+    the consumer from commit_index via the on_commit stream. This shape
+    is load-bearing for survival, repair, and cascade (D1) — do not
+    narrow it.
     """
     state = CustodyState()
 
@@ -191,7 +245,7 @@ def replay_from_lines(byte_lines, on_commit,
     def flush_file() -> None:
         nonlocal fd
         if fd is not None:
-            _apply_file_diff(state, fd, aid)
+            _apply_file_diff(state, fd, aid, index, on_hunk)
             # both names of a rename are "touched": consumers must be able to
             # see that the old path no longer exists in the state
             t_old = fd.rename_from if fd.rename_from is not None else fd.old_path
