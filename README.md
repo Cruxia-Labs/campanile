@@ -1,5 +1,10 @@
 # campanile
 
+[![PyPI](https://img.shields.io/badge/PyPI-campanile_1.2.0-EB0F10?style=flat-square)](https://pypi.org/project/campanile/)
+[![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-111111?style=flat-square)](LICENSE)
+[![Runtime: Pure Stdlib](https://img.shields.io/badge/Runtime-Pure_Stdlib-111111?style=flat-square)](#what-ships-in-the-sdist)
+[![Telemetry: Zero](https://img.shields.io/badge/Telemetry-Zero_Egress-111111?style=flat-square)](#the-observatory-readouts)
+
 campanile replays a repository's git history and reports its line-custody structure — which author strings held which file classes, and when that structure shifted.
 
 Only diff STRUCTURE is read: hunk arithmetic, paths, author strings. Content lines are consumed by count and never inspected — custody is pure arithmetic over the recorded diffs.
@@ -91,6 +96,17 @@ the record, never an identity claim.
 
 A campanile match is a structural measurement with a published base rate, never evidence of wrongdoing. The same shape appears in healthy, famous projects at the rates above; the usual cause is ordinary succession — someone takes over the tests while the founder keeps the whole. Reports speak in roles, and this project never publishes a named per-repository result — aggregates and sealed receipts only; whether a repository tells its own custody story is its maintainer's choice. If this section was linked at you, the number being cited asks a question about succession; it does not answer one about intent.
 
+## GitHub Action
+
+Run the offline custody scan in CI and publish the structural vector to the job summary:
+
+```yaml
+- uses: actions/checkout@v4
+  with:
+    fetch-depth: 0
+- uses: Cruxia-Labs/campanile@main
+```
+
 ## Verify
 
 ```bash
@@ -113,3 +129,7 @@ strings, paths, hunk arithmetic): no source code of the scanned repository
 is redistributed.
 
 Licensed Apache-2.0.
+
+---
+
+**Cruxia-Labs Ecosystem:** [`cruxia`](https://github.com/Cruxia-Labs/cruxia) · [`onesesh`](https://github.com/Cruxia-Labs/onesesh) · [`collexiv-capsules`](https://github.com/Cruxia-Labs/collexiv-capsules) · [`er1-spec`](https://github.com/Cruxia-Labs/er1-spec) · [`sagrada-linter`](https://github.com/Cruxia-Labs/sagrada-linter) · [`sagrada-distill`](https://github.com/Cruxia-Labs/sagrada-distill) · [`sagrada-mcp`](https://github.com/Cruxia-Labs/sagrada-mcp) · [`buto`](https://github.com/Cruxia-Labs/buto)

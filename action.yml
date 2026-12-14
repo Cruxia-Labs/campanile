@@ -1,0 +1,37 @@
+name: "Campanile Git Custody & Scar Observatory"
+description: "Replay repository git diff structure offline to report file-class custody inversions and agent-contract scar birth dates (zero dependencies, zero telemetry)."
+author: "Cruxia-Labs"
+branding:
+  icon: "git-branch"
+  color: "red"
+
+inputs:
+  path:
+    description: "Repository directory to scan (requires fetch-depth: 0)."
+    required: false
+    default: "."
+
+runs:
+  using: "composite"
+  steps:
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: "3.12"
+
+    - name: Install Pinned Campanile (Zero Third-Party Dependencies)
+      shell: bash
+      run: pip install --no-deps "$GITHUB_ACTION_PATH"
+
+    - name: Run Offline Custody Vector Scan
+      shell: bash
+      env:
+        SCAN_PATH: ${{ inputs.path }}
+      run: |
+        set -euo pipefail
+        {
+          echo "### Campanile Offline Line-Custody Vector"
+          echo '```text'
+          campanile scan -- "$SCAN_PATH"
+          echo '```'
+        } >> "$GITHUB_STEP_SUMMARY"
