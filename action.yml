@@ -1,5 +1,5 @@
 name: "Campanile Git Custody & Scar Observatory"
-description: "Replay repository git diff structure offline to report file-class custody inversions and agent-contract scar birth dates (zero dependencies, zero telemetry)."
+description: "Replay git diff history offline to measure file-class custody inversions and agent-contract scar birth dates."
 author: "Cruxia-Labs"
 branding:
   icon: "git-branch"
