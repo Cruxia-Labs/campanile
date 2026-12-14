@@ -199,7 +199,7 @@ def extract_needle(rule_text: str) -> str | None:
 # ---------------------------------------------------------------------------
 
 def _parse_iso(s: str) -> datetime:
-    return datetime.fromisoformat(s)
+    return datetime.fromisoformat(s[:-1] + "+00:00" if s.endswith("Z") else s)
 
 
 def _touched_files(repo: str, sha: str) -> list[str]:
