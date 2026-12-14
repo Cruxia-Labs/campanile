@@ -107,8 +107,7 @@ def test_mode_only_change_stays_noop(tmp_path):
     f.write_text("#!/bin/sh\necho hi\n")
     _git(repo, "add", "-A")
     _commit(repo, "add", 0)
-    f.chmod(0o755)
-    _git(repo, "add", "-A")
+    _git(repo, "update-index", "--chmod=+x", "tool.sh")
     _commit(repo, "chmod only", 1)
 
     state = replay(str(repo), "HEAD", lambda i, c, t, s: None)
